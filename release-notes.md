@@ -1,3 +1,3 @@
-# Release v5.9.6
+# Release v5.9.7
 
-Ai Support
+ثققخق
