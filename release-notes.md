@@ -1,3 +1,3 @@
-# Release v5.9.5
+# Release v5.9.6
 
-handel Error In Taining Page
+Ai Support
