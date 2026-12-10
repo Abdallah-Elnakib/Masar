@@ -1,6 +1,6 @@
 {
   "name": "Northstar-Quality-Operations",
-  "version": "6.1.1",
+  "version": "6.2.1",
   "private": true,
   "description": "Quality operations desktop workspace",
   "main": "electron/main.cjs",
