@@ -1,6 +1,6 @@
 {
   "name": "Northstar-Quality-Operations",
-  "version": "6.2.1",
+  "version": "6.2.4",
   "private": true,
   "description": "Quality operations desktop workspace",
   "main": "electron/main.cjs",
@@ -42,8 +42,7 @@
       "electron/**/*",
       "quality-assurance.ico",
       "star.png",
-      "package.json",
-      ".env.example"
+      "package.json"
     ],
     "win": {
       "icon": "quality-assurance.ico",
@@ -64,7 +63,14 @@
       "allowToChangeInstallationDirectory": true,
       "createDesktopShortcut": true,
       "createStartMenuShortcut": true
-    }
+    },
+    "publish": [
+      {
+        "provider": "github",
+        "owner": "Abdallah-Elnakib",
+        "repo": "Masar"
+      }
+    ]
   },
   "devDependencies": {
     "@vitejs/plugin-react": "^4.7.0",
