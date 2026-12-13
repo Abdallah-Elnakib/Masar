@@ -1,9 +1,9 @@
-version: 6.3.3
+version: 6.3.4
 files:
-  - url: Northstar-Quality-Operations-Setup-6.3.3.exe
-    sha512: g3I7FI1ocag+foXYNqpZ6JmWeAYVLKN8y2VhW7/v+PEJrzc76lQ8WAHq4blGbxJlKi7UAGurwfvgXAos4qRTIA==
-    size: 118469930
-path: Northstar-Quality-Operations-Setup-6.3.3.exe
-sha512: g3I7FI1ocag+foXYNqpZ6JmWeAYVLKN8y2VhW7/v+PEJrzc76lQ8WAHq4blGbxJlKi7UAGurwfvgXAos4qRTIA==
-releaseNotes: "# Release v6.3.3\r\n\r\n- Added the Daily Quality Task email report with per-employee progress, task details, exclusions, and coaching activity.\r\n- Added Admin settings for managing report recipients. The report is scheduled daily at 11:00 AM Cairo time once recipients are configured.\r\n- Includes the current workspace updates to Quality tasks, Chat Evaluation, call tracking, dashboards, team tools, and interface refinements.\r\n"
-releaseDate: '2026-12-13T12:14:43.782Z'
+  - url: Northstar-Quality-Operations-Setup-6.3.4.exe
+    sha512: 085HG9sHrdoYj8askaV1cGAv+x78q0Xj16ELJY5l2VvFH7NZIgIes/BhMm3KNamHXdOkwOjGBrUOVVn0e0v6Bg==
+    size: 118470933
+path: Northstar-Quality-Operations-Setup-6.3.4.exe
+sha512: 085HG9sHrdoYj8askaV1cGAv+x78q0Xj16ELJY5l2VvFH7NZIgIes/BhMm3KNamHXdOkwOjGBrUOVVn0e0v6Bg==
+releaseNotes: "# Release v6.3.4\r\n\r\n- Added an Admin control to send a Daily Quality report immediately for a selected Cairo-local date.\r\n- Manual reports use the saved recipient list and do not block the scheduled daily report.\r\n"
+releaseDate: '2026-12-13T12:27:57.610Z'

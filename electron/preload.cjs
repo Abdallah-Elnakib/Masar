@@ -18,6 +18,7 @@ const cachedChannels = new Set([
 const mutationChannels = new Set([
   "settings:maintenance-set", "settings:profile-save", "settings:account-save", "settings:account-freeze",
   "settings:quality-daily-report-recipients-save",
+  "settings:quality-daily-report-send",
   "settings:account-unlock", "settings:account-delete", "settings:call-credentials-save", "settings:3cx-config-save",
   "settings:targets-save",
   "settings:afwar-config-save", "settings:3cx-import-talking-time",
@@ -189,6 +190,7 @@ contextBridge.exposeInMainWorld("qaDesk", {
     maintenanceSet: (input) => ipcRenderer.invoke("settings:maintenance-set", input),
     qualityDailyReportRecipientsGet: (actorId) => ipcRenderer.invoke("settings:quality-daily-report-recipients-get", actorId),
     qualityDailyReportRecipientsSave: (input) => ipcRenderer.invoke("settings:quality-daily-report-recipients-save", input),
+    qualityDailyReportSend: (input) => ipcRenderer.invoke("settings:quality-daily-report-send", input),
     appearanceSave: (input) => ipcRenderer.invoke("settings:appearance-save", input),
     profileSave: (input) => ipcRenderer.invoke("settings:profile-save", input),
     accountsList: (actorId) => ipcRenderer.invoke("settings:accounts-list", actorId),

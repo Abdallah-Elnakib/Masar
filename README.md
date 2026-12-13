@@ -66,7 +66,9 @@ Device approval requests are saved to MongoDB first. Their email notifications a
 
 Admin accounts manage the report recipients in **Settings → Daily Quality report**. The report covers the previous calendar day in `Africa/Cairo`, includes each active Quality account's six task statuses and recorded activity, and adds employee or Team Leader coaching records created during that day. A task disabled for an account is labeled **Not required** and is excluded from completion totals.
 
-The Vercel service schedules the report daily at **11:00** in the `Africa/Cairo` timezone. Vercel's schedule timing has a small delay window that depends on the plan; on Hobby it may start up to 15 minutes after 11:00. Vercel does not automatically retry failed scheduled runs, but a failed run is recorded and can be retried from Vercel's **Schedules** dashboard. The scheduled function is private and does not require a separate scheduler secret. The report sends to the configured addresses (additional recipients are BCC'd) and records successful sends to prevent duplicates. An empty recipient list pauses delivery.
+Admins can also choose a report date and use **Send report now** to email it immediately to the saved recipients. Manual sends are recorded separately from the daily scheduled run, so they do not prevent the scheduled report from being sent.
+
+The Vercel service schedules the report daily at **11:00** in the `Africa/Cairo` timezone. Vercel's schedule timing has a small delay window that depends on the plan; on Hobby it may start up to 15 minutes after 11:00. Vercel does not automatically retry failed scheduled runs, but a failed run is recorded and can be retried from Vercel's **Schedules** dashboard. The scheduled function is private and does not require a separate scheduler secret. The report sends to the configured addresses (additional recipients are BCC'd) and records successful scheduled sends to prevent duplicates. An empty recipient list pauses delivery.
 
 ## Current scope
 

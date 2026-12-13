@@ -5,6 +5,7 @@ const {
   claimReportRun,
   createQualityDailyReportHandler,
   createQualityDailyReportScheduleHandler,
+  createQualityDailyReportTask,
 } = require("../awfar-service/api/quality-daily-report.js").helpers;
 const {
   buildTaskRows,
@@ -213,6 +214,53 @@ test("scheduled endpoint sends one report and marks the run successful", async (
     assert.deepEqual(sentMessages[0].bcc, ["manager@example.net"]);
     assert.match(sentMessages[0].subject, /2026-07-13/);
     assert.equal(database.runs.get("2026-07-13").status, "sent");
+  });
+});
+
+test("manual reports use the requested Cairo-local date without blocking the scheduled report", async () => {
+  await withSchedulerEnvironment(async () => {
+    const database = schedulerDatabase(["lead@example.net"]);
+    const sentMessages = [];
+    const task = createQualityDailyReportTask({
+      getDatabase: async () => database,
+      now: () => new Date("2026-07-14T08:30:00.000Z"),
+      createTransport: () => ({
+        async sendMail(message) { sentMessages.push(message); },
+      }),
+      logger: { error() {} },
+    });
+
+    const manualRequest = { date: "2026-07-12", runId: "manual:2026-07-12:request-1" };
+    const manual = await task(manualRequest);
+    const manualRetry = await task(manualRequest);
+    const scheduled = await task();
+
+    assert.equal(manual.status, 200);
+    assert.equal(manual.body.date, "2026-07-12");
+    assert.equal(manualRetry.body.skipped, true);
+    assert.equal(database.runs.get("manual:2026-07-12:request-1").trigger, "manual");
+    assert.equal(database.runs.get("manual:2026-07-12:request-1").reportDate, "2026-07-12");
+    assert.equal(scheduled.body.date, "2026-07-13");
+    assert.equal(database.runs.get("2026-07-13").trigger, "scheduled");
+    assert.equal(sentMessages.length, 2);
+    assert.match(sentMessages[0].text, /Report date: 2026-07-12/);
+  });
+});
+
+test("manual report task rejects invalid and future dates", async () => {
+  await withSchedulerEnvironment(async () => {
+    const database = schedulerDatabase(["lead@example.net"]);
+    const task = createQualityDailyReportTask({
+      getDatabase: async () => database,
+      now: () => new Date("2026-07-14T08:30:00.000Z"),
+      logger: { error() {} },
+    });
+
+    const invalid = await task({ date: "2026-02-30", runId: "manual-invalid" });
+    const future = await task({ date: "2026-07-15", runId: "manual-future" });
+
+    assert.equal(invalid.status, 400);
+    assert.equal(future.status, 400);
   });
 });
 

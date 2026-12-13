@@ -5,6 +5,8 @@ const {
   authorizeSession,
   getDatabase,
   getMongoClient,
+  isValidDateKey,
+  localDateKey,
   methodNotAllowed,
   normalizePermissions,
   sendJson,
@@ -3414,7 +3416,7 @@ async function handleWorkspaceSettingsAction(database, access, action, input = {
   return null;
 }
 
-async function handleQualityDailyReportSettings(database, access, action, input = {}) {
+async function handleQualityDailyReportSettings(database, access, action, input = {}, options = {}) {
   if (access.user.role !== "Admin") {
     return { ok: false, message: "Only Admin accounts can manage Daily Quality report recipients." };
   }
@@ -3430,6 +3432,25 @@ async function handleQualityDailyReportSettings(database, access, action, input 
         ? workspace.qualityDailyTaskReportRecipients
         : [],
     };
+  }
+  if (action === "settings:quality-daily-report-send") {
+    const date = String(input.date || "");
+    const requestId = String(input.requestId || "");
+    if (!isValidDateKey(date)) return { ok: false, message: "Choose a valid report date." };
+    if (date > localDateKey(new Date(), "Africa/Cairo")) {
+        return { ok: false, message: "The report date cannot be in the future." };
+    }
+    if (!/^[\da-f]{8}-[\da-f]{4}-4[\da-f]{3}-[89ab][\da-f]{3}-[\da-f]{12}$/i.test(requestId)) {
+        return { ok: false, message: "The report send request is invalid. Try again." };
+    }
+    const createReportTask = options.createReportTask
+        || require("./quality-daily-report.js").helpers.createQualityDailyReportTask;
+    const runReport = createReportTask({ getDatabase: async () => database });
+    const result = await runReport({ date, runId: `manual:${date}:${requestId}` });
+    if (result.status !== 200 || result.body?.ok !== true) {
+        return { ok: false, message: result.body?.message || "The Daily Quality report could not be sent." };
+    }
+    return result.body;
   }
   if (action !== "settings:quality-daily-report-recipients-save") return null;
   const normalized = normalizeQualityDailyReportRecipients(input.recipients);

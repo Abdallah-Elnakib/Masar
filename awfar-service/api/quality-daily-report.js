@@ -2,6 +2,8 @@ const crypto = require("node:crypto");
 const nodemailer = require("nodemailer");
 const {
   getDatabase,
+  isValidDateKey,
+  localDateKey,
   methodNotAllowed,
   sendJson,
 } = require("../lib/desktop-api.cjs");
@@ -48,20 +50,20 @@ function getSmtpConfig() {
   };
 }
 
-async function claimReportRun(database, date, now) {
+async function claimReportRun(database, date, now, runId = date, trigger = "scheduled") {
   const runs = database.collection("qualityDailyTaskEmailRuns");
   const staleBefore = new Date(now.getTime() - STALE_RUN_AFTER_MS);
   try {
     const result = await runs.updateOne(
       {
-        _id: date,
+        _id: runId,
         $or: [
           { status: { $nin: ["sent", "sending"] } },
           { status: "sending", updatedAt: { $lt: staleBefore } },
         ],
       },
       {
-        $set: { status: "sending", updatedAt: now, attemptStartedAt: now },
+        $set: { status: "sending", reportDate: date, trigger, updatedAt: now, attemptStartedAt: now },
         $setOnInsert: { createdAt: now },
         $inc: { attempts: 1 },
       },
@@ -70,7 +72,7 @@ async function claimReportRun(database, date, now) {
     return { acquired: result.upsertedCount === 1 || result.modifiedCount === 1, runs };
   } catch (error) {
     if (error?.code !== 11000) throw error;
-    const existing = await runs.findOne({ _id: date }, { projection: { status: 1 } });
+    const existing = await runs.findOne({ _id: runId }, { projection: { status: 1 } });
     return { acquired: false, status: existing?.status || "sending", runs };
   }
 }
@@ -81,14 +83,24 @@ function createQualityDailyReportTask(options = {}) {
     || ((configuration) => nodemailer.createTransport(configuration));
   const getNow = options.now || (() => new Date());
   const logger = options.logger || console;
-  return async function runQualityDailyReport() {
+  return async function runQualityDailyReport(request = {}) {
     let runs;
     let reportDate = "";
+    let reportRunId = "";
+    let trigger = "scheduled";
     let runClaimed = false;
     try {
       const database = await openDatabase();
       const now = getNow();
-      reportDate = previousLocalDate(now, REPORT_TIME_ZONE);
+      reportDate = request.date || previousLocalDate(now, REPORT_TIME_ZONE);
+      if (!isValidDateKey(reportDate)) {
+        return { status: 400, body: { ok: false, message: "Choose a valid report date." } };
+      }
+      if (reportDate > localDateKey(now, REPORT_TIME_ZONE)) {
+        return { status: 400, body: { ok: false, message: "The report date cannot be in the future." } };
+      }
+      trigger = request.runId ? "manual" : "scheduled";
+      reportRunId = request.runId || reportDate;
       const settings = await database.collection("workspaceSettings").findOne(
         { _id: "workspace" },
         { projection: { qualityDailyTaskReportRecipients: 1 } },
@@ -100,7 +112,7 @@ function createQualityDailyReportTask(options = {}) {
       if (!normalized.recipients.length) {
         return { status: 200, body: { ok: true, skipped: true, date: reportDate, message: "No report recipients are configured." } };
       }
-      const claim = await claimReportRun(database, reportDate, now);
+      const claim = await claimReportRun(database, reportDate, now, reportRunId, trigger);
       runs = claim.runs;
       if (!claim.acquired) {
         if (claim.status === "sent") {
@@ -131,7 +143,7 @@ function createQualityDailyReportTask(options = {}) {
       });
       const completedAt = getNow();
       await runs.updateOne(
-        { _id: reportDate, status: "sending" },
+        { _id: reportRunId, status: "sending" },
         {
           $set: {
             status: "sent",
@@ -159,7 +171,7 @@ function createQualityDailyReportTask(options = {}) {
       if (runClaimed && runs && reportDate) {
         const failedAt = getNow();
         await runs.updateOne(
-          { _id: reportDate, status: "sending" },
+          { _id: reportRunId, status: "sending" },
           {
             $set: {
               status: "failed",

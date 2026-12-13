@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   Activity, BarChart3, CalendarDays, Check, CheckCircle2, CircleAlert, Clock3, CloudDownload, CloudUpload, Database, Download, FileSpreadsheet, Headphones,
-  LockKeyhole, Mail, Moon, Pencil, Plus, RefreshCw, Search, ShieldCheck, Sparkles, Sun, Trash2, Upload, UserRound, Users, UserX, X,
+  LockKeyhole, Mail, Moon, Pencil, Plus, RefreshCw, Search, Send, ShieldCheck, Sparkles, Sun, Trash2, Upload, UserRound, Users, UserX, X,
 } from "lucide-react";
 import TargetSettingsSection from "./TargetSettingsSection.jsx";
 import { DEFAULT_THEME_APPEARANCE, normalizeThemeAppearance } from "./theme-appearance.js";
@@ -75,6 +75,23 @@ function currentMonth() {
 
 function localDateValue(date = new Date()) {
   return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
+}
+
+function cairoDateValue(date = new Date()) {
+  const parts = new Intl.DateTimeFormat("en-US", {
+    timeZone: "Africa/Cairo",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).formatToParts(date);
+  const values = Object.fromEntries(parts.map(({ type, value }) => [type, value]));
+  return `${values.year}-${values.month}-${values.day}`;
+}
+
+function previousCairoDate(date = new Date()) {
+  const previous = new Date(`${cairoDateValue(date)}T12:00:00.000Z`);
+  previous.setUTCDate(previous.getUTCDate() - 1);
+  return previous.toISOString().slice(0, 10);
 }
 
 function AccountEditor({ account, onClose, onSave, saving, error, availableTeams }) {
@@ -240,6 +257,8 @@ function SettingsPage({ user, onUserUpdate, theme, onThemeChange, themeAppearanc
   const [qualityReportRecipients, setQualityReportRecipients] = useState([]);
   const [qualityReportRecipientDraft, setQualityReportRecipientDraft] = useState("");
   const qualityReportRecipientsDirty = useRef(false);
+  const [qualityReportDate, setQualityReportDate] = useState(() => previousCairoDate());
+  const [qualityReportSending, setQualityReportSending] = useState(false);
   const [transfer, setTransfer] = useState(blankTransfer);
   const [editingAccount, setEditingAccount] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -515,6 +534,36 @@ function SettingsPage({ user, onUserUpdate, theme, onThemeChange, themeAppearanc
     } catch (caught) {
       setError(caught.message || "Daily Quality report recipients could not be saved.");
     } finally { setSaving(false); }
+  }
+
+  async function sendQualityReportNow() {
+    setError(""); setNotice("");
+    if (!qualityReportDate) {
+      setError("Choose the report date.");
+      return;
+    }
+    if (!qualityReportRecipients.length) {
+      setError("Add and save at least one recipient before sending a report.");
+      return;
+    }
+    if (qualityReportRecipientsDirty.current) {
+      setError("Save your recipient changes before sending the report.");
+      return;
+    }
+    setQualityReportSending(true);
+    try {
+      const result = await window.qaDesk.settings.qualityDailyReportSend({
+        actorId: user.id,
+        date: qualityReportDate,
+        requestId: window.crypto.randomUUID(),
+      });
+      if (!result.ok) { setError(result.message); return; }
+      setNotice(result.skipped
+        ? result.message
+        : `Daily Quality report for ${result.date} was sent to ${result.recipientCount} recipient${result.recipientCount === 1 ? "" : "s"}.`);
+    } catch (caught) {
+      setError(caught.message || "The Daily Quality report could not be sent.");
+    } finally { setQualityReportSending(false); }
   }
 
   async function clearGroqApiKey() {
@@ -1079,7 +1128,7 @@ function SettingsPage({ user, onUserUpdate, theme, onThemeChange, themeAppearanc
     {section === "status" && isAdmin && <section className="settings-panel settings-status-panel"><header className="settings-panel-heading"><span className="settings-panel-icon is-blue"><Activity size={18} /></span><div><h3>Account status</h3><p>Live presence updates while signed-in accounts are active.</p></div><span className="settings-live-label"><i />LIVE</span></header><div className="settings-status-summary"><article><span className="is-online"><i />Online</span><strong>{onlineCount}</strong></article><article><span className="is-offline"><i />Offline</span><strong>{offlineCount}</strong></article><article><span className="is-frozen"><i />Frozen</span><strong>{frozenCount}</strong></article></div><div className="settings-status-table"><div className="settings-status-header"><span>ACCOUNT</span><span>ROLE</span><span>STATUS</span><span>LAST SEEN</span></div>{accounts.map((account) => <div className="settings-status-row" key={account.id}><div><strong>{account.name}</strong><small>@{account.username}{account.email ? ` · ${account.email}` : ""}</small></div><span>{account.role}</span><span className={`settings-presence ${!account.isActive ? "frozen" : account.online ? "online" : "offline"}`}><i />{!account.isActive ? "Frozen" : account.online ? "Online" : "Offline"}</span><time>{formatDate(account.lastSeenAt)}</time></div>)}</div></section>}
 
     {section === "quality-report" && isAdmin && <section className="settings-panel settings-quality-report-panel">
-      <header className="settings-panel-heading"><span className="settings-panel-icon is-blue"><Mail size={18} /></span><div><h3>Daily Quality report recipients</h3><p>One report for the previous Cairo-local day is sent daily at 11:00 AM.</p></div></header>
+      <header className="settings-panel-heading"><span className="settings-panel-icon is-blue"><Mail size={18} /></span><div><h3>Daily Quality report</h3><p>The scheduled report for the previous Cairo-local day is sent daily at 11:00 AM.</p></div></header>
       <form onSubmit={saveQualityReportRecipients}>
         <div className="settings-quality-report-add">
           <label className="settings-field"><span>Email address</span><input type="email" autoComplete="email" value={qualityReportRecipientDraft} onChange={(event) => setQualityReportRecipientDraft(event.target.value)} onKeyDown={(event) => {
@@ -1101,6 +1150,16 @@ function SettingsPage({ user, onUserUpdate, theme, onThemeChange, themeAppearanc
         <p className="settings-quality-report-note">The external scheduler must call the secured report endpoint at 11:00 in the Africa/Cairo timezone.</p>
         <footer className="settings-form-footer"><span><ShieldCheck size={14} />Only Admin accounts can edit this list.</span><button className="settings-primary-button" type="submit" disabled={saving || loading}>{saving ? "Saving..." : "Save recipients"}</button></footer>
       </form>
+      <section className="settings-quality-report-manual">
+        <div><h4>Send a report now</h4><p>Choose the report date and send it immediately to the saved recipients.</p></div>
+        <div className="settings-quality-report-manual-actions">
+          <label className="settings-field"><span>Report date</span><input type="date" value={qualityReportDate} max={cairoDateValue()} onChange={(event) => setQualityReportDate(event.target.value)} required /></label>
+          <button className="settings-primary-button" type="button" onClick={() => void sendQualityReportNow()} disabled={qualityReportSending || saving || loading || !qualityReportRecipients.length || qualityReportRecipientsDirty.current || !qualityReportDate}>
+            <Send size={15} />{qualityReportSending ? "Sending..." : "Send report now"}
+          </button>
+        </div>
+        <p className="settings-quality-report-manual-note">Manual sending uses the saved recipient list. Save any recipient changes before sending.</p>
+      </section>
     </section>}
 
     {section === "transfers" && <div className="settings-transfer-layout">

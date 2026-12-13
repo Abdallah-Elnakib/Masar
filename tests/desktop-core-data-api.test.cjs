@@ -620,6 +620,58 @@ test("Daily Quality report recipient settings are Admin-only and stored centrall
   assert.equal(savedUpdate.options.upsert, true);
 });
 
+test("manual Daily Quality report sends are Admin-only and use the selected date", async () => {
+  let taskOptions;
+  let reportRequest;
+  const createReportTask = (options) => {
+    taskOptions = options;
+    return async (request) => {
+      reportRequest = request;
+      return {
+        status: 200,
+        body: { ok: true, date: request.date, recipientCount: 2 },
+      };
+    };
+  };
+  const database = { collection: () => ({}) };
+  const input = {
+    date: "2020-05-04",
+    requestId: "7a8a6643-fef2-4e8a-a877-5d06e6a51a02",
+  };
+  const denied = await handleQualityDailyReportSettings(
+    { collection: () => { throw new Error("Non-Admin access must not send reports."); } },
+    { user: { role: "Manager" } },
+    "settings:quality-daily-report-send",
+    input,
+    { createReportTask: () => { throw new Error("Non-Admin access must not create a report task."); } },
+  );
+  assert.equal(denied.ok, false);
+
+  const invalidDate = await handleQualityDailyReportSettings(
+    database,
+    { user: { role: "Admin" } },
+    "settings:quality-daily-report-send",
+    { ...input, date: "2020-02-30" },
+    { createReportTask },
+  );
+  assert.equal(invalidDate.ok, false);
+  assert.equal(taskOptions, undefined);
+
+  const sent = await handleQualityDailyReportSettings(
+    database,
+    { user: { role: "Admin" } },
+    "settings:quality-daily-report-send",
+    input,
+    { createReportTask },
+  );
+  assert.deepEqual(sent, { ok: true, date: input.date, recipientCount: 2 });
+  assert.equal(typeof taskOptions.getDatabase, "function");
+  assert.deepEqual(reportRequest, {
+    date: input.date,
+    runId: `manual:${input.date}:${input.requestId}`,
+  });
+});
+
 test("Database Browser is Admin-only, validates pagination, and redacts secrets", async () => {
   const denied = await handleDatabaseBrowserAction(
     {},

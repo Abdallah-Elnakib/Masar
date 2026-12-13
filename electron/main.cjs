@@ -3415,6 +3415,39 @@ ipcMain.handle("settings:quality-daily-report-recipients-save", async (event, in
   }
 });
 
+ipcMain.handle("settings:quality-daily-report-send", async (event, input = {}) => {
+  const central = await postCentralDesktopAction(
+    event,
+    CENTRAL_CORE_DATA_API_URL,
+    "settings:quality-daily-report-send",
+    input,
+    "The Daily Quality report could not be sent through the central service.",
+    45_000,
+  );
+  if (central.handled) return central.result;
+  try {
+    const database = await getDatabase();
+    const actor = await findSettingsActor(database, event, input.actorId);
+    if (actor?.role !== "Admin") return { ok: false, message: "Only Admin accounts can send Daily Quality reports." };
+    if (!/^[\da-f]{8}-[\da-f]{4}-4[\da-f]{3}-[89ab][\da-f]{3}-[\da-f]{12}$/i.test(String(input.requestId || ""))) {
+      return { ok: false, message: "The report send request is invalid. Try again." };
+    }
+    const { createQualityDailyReportTask } = require("../awfar-service/api/quality-daily-report.js").helpers;
+    const runReport = createQualityDailyReportTask({ getDatabase: async () => database });
+    const result = await runReport({
+      date: String(input.date || ""),
+      runId: `manual:${String(input.date || "")}:${input.requestId}`,
+    });
+    if (result.status !== 200 || result.body?.ok !== true) {
+      return { ok: false, message: result.body?.message || "The Daily Quality report could not be sent." };
+    }
+    return result.body;
+  } catch (error) {
+    console.error("Could not send Daily Quality report:", error.message);
+    return { ok: false, message: "The Daily Quality report could not be sent. Check the central service configuration." };
+  }
+});
+
 function isValidAccountName(value, maxLength = 120) {
   return Boolean(value && value.length <= maxLength);
 }

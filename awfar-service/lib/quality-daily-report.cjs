@@ -290,13 +290,13 @@ function renderQualityDailyReport(report) {
     return `<section><h2>${escapeHtml(employee.name)}</h2><p>${escapeHtml(employee.teamNames.join(", ") || "No assigned teams")}</p><table><thead><tr><th>Task</th><th>Progress</th><th>Status</th></tr></thead><tbody>${rows}</tbody></table>${details ? `<h3>Activity details</h3>${details}` : "<p>No task activity details were recorded.</p>"}</section>`;
   }).join("");
   const html = `<!doctype html><html><body style="font-family:Segoe UI,Arial,sans-serif;color:#24392d">
-    <h1>Daily Quality Tasks Report</h1><p>Previous day: <strong>${escapeHtml(report.date)}</strong> (${REPORT_TIME_ZONE})</p>
+    <h1>Daily Quality Tasks Report</h1><p>Report date: <strong>${escapeHtml(report.date)}</strong> (${REPORT_TIME_ZONE})</p>
     <p>${report.employees.length} Quality accounts · ${totalComplete} completed tasks · ${totalRequired} scheduled required tasks</p>
     ${employees}<section><h2>Coaching recorded</h2>${coachingDetails(report.coaching)}</section>
   </body></html>`;
   const text = [
     "Daily Quality Tasks Report",
-    `Previous day: ${report.date} (${REPORT_TIME_ZONE})`,
+    `Report date: ${report.date} (${REPORT_TIME_ZONE})`,
     `${report.employees.length} Quality accounts · ${totalComplete} completed tasks · ${totalRequired} scheduled required tasks`,
     ...report.employees.flatMap((employee) => [
       "",
