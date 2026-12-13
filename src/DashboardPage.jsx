@@ -1,16 +1,29 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
+  ArrowLeft,
+  BadgeCheck,
+  CalendarDays,
+  ChartNoAxesCombined,
   Check,
+  Clock3,
   Columns3,
   Download,
+  Eye,
+  EyeOff,
   Filter,
+  Gauge,
   Bookmark,
   Mail,
+  PhoneCall,
+  PhoneMissed,
   RefreshCw,
   Save,
   Search,
+  ShieldCheck,
   SlidersHorizontal,
+  Star,
   Trash2,
+  Users,
   X,
 } from "lucide-react";
 import "./dashboard-page.css";
@@ -246,7 +259,276 @@ function CustomKpiCell({ kpi }) {
   );
 }
 
-export default function DashboardPage({ user, can }) {
+function QualityReviewPage({ employee, month, months, onMonthChange, onBack, loading, error, data }) {
+  const evaluations = Array.isArray(data?.evaluations) ? data.evaluations : [];
+  const scores = evaluations
+    .map((evaluation) => evaluation.score)
+    .filter((score) => score !== null && score !== undefined && score !== "" && Number.isFinite(Number(score)))
+    .map(Number);
+  const averageScore = scores.length
+    ? scores.reduce((total, score) => total + score, 0) / scores.length
+    : null;
+  const employeeDetails = data?.employee || employee;
+
+  return (
+    <div className="dashboard-page dash-quality-reviews">
+      <header className="dash-quality-review-header">
+        <button type="button" className="dash-quality-back" onClick={onBack}>
+          <ArrowLeft size={16} /> Back to Dashboard
+        </button>
+        <div className="dash-quality-review-title">
+          <div>
+            <span className="dash-quality-kicker"><BadgeCheck size={14} /> QUALITY REVIEWS</span>
+            <h1>{employeeDetails.fullName || employee.fullName}</h1>
+            <p>{employeeDetails.teamName || employee.teamName || "Employee"} · Evaluated calls for the selected month</p>
+          </div>
+          <label className="dash-quality-month">
+            <span>Reporting month</span>
+            <select value={month} onChange={(event) => onMonthChange(event.target.value)} aria-label="Quality review month">
+              {months.map((item) => <option key={item.value} value={item.value}>{item.label}</option>)}
+            </select>
+          </label>
+        </div>
+      </header>
+
+      <section className="dash-quality-summary" aria-label="Employee quality summary">
+        <article className="dash-quality-summary-card is-primary">
+          <span><ChartNoAxesCombined size={16} /> Average quality</span>
+          <strong>{averageScore === null ? "—" : `${formatNumber(averageScore)}%`}</strong>
+          <small>Average of rated calls this month</small>
+        </article>
+        <article className="dash-quality-summary-card">
+          <span><PhoneCall size={16} /> Evaluated calls</span>
+          <strong>{loading ? "—" : evaluations.length}</strong>
+          <small>{month}</small>
+        </article>
+        <article className="dash-quality-summary-card">
+          <span><CalendarDays size={16} /> Employee</span>
+          <strong>{employeeDetails.teamName || employee.teamName || "—"}</strong>
+          <small>{employeeDetails.employeeType || employee.employeeType || "Agent"}</small>
+        </article>
+      </section>
+
+      {error && <div className="dash-error" role="alert">{error}</div>}
+
+      <section className="dash-quality-call-section" aria-label="Evaluated calls">
+        <div className="dash-quality-section-heading">
+          <div>
+            <span>CALL HISTORY</span>
+            <h2>Evaluated calls</h2>
+          </div>
+          <strong>{loading ? "Loading…" : `${evaluations.length} ${evaluations.length === 1 ? "call" : "calls"}`}</strong>
+        </div>
+
+        {loading ? (
+          <div className="dash-quality-empty" role="status">Loading evaluated calls…</div>
+        ) : !evaluations.length ? (
+          <div className="dash-quality-empty">
+            <PhoneCall size={22} />
+            <strong>No evaluated calls for this month</strong>
+            <span>Try another reporting month to review this employee’s evaluations.</span>
+          </div>
+        ) : (
+          <div className="dash-quality-call-list">
+            {evaluations.map((evaluation) => {
+              const callLabel = evaluation.callNumber || evaluation.callReference || `Call ${evaluation.callIndex}`;
+              const updatedAt = evaluation.updatedAt ? new Date(evaluation.updatedAt) : null;
+              const validUpdatedAt = updatedAt && !Number.isNaN(updatedAt.getTime());
+              return (
+                <article className="dash-quality-call-card" key={evaluation.id || `${evaluation.callIndex}-${callLabel}`}>
+                  <div className="dash-quality-call-card-header">
+                    <span className="dash-quality-call-icon"><PhoneCall size={17} /></span>
+                    <div className="dash-quality-call-heading">
+                      <span>CALL {String(evaluation.callIndex || "").padStart(2, "0")}</span>
+                      <h3>{callLabel}</h3>
+                    </div>
+                    <strong className="dash-quality-score">                    {evaluation.score !== null && evaluation.score !== undefined && evaluation.score !== "" && Number.isFinite(Number(evaluation.score))
+                      ? `${formatNumber(evaluation.score)}%`
+                      : "—"}</strong>
+                  </div>
+                  <div className="dash-quality-call-meta">
+                    <span><b>Evaluation form</b>{evaluation.formName || "Direct evaluation"}</span>
+                    <span><b>Call reference</b>{evaluation.callReference || "—"}</span>
+                    <span><b>Reviewed</b>{validUpdatedAt ? updatedAt.toLocaleString() : "—"}</span>
+                    {evaluation.isCritical && <span className="dash-quality-critical">{evaluation.criticalType || evaluation.criticalCategory || "Critical call"}</span>}
+                  </div>
+                  <div className="dash-quality-feedback">
+                    <span>Evaluator feedback</span>
+                    <p>{String(evaluation.feedback || "").trim() || "No written feedback was recorded for this evaluation."}</p>
+                  </div>
+                </article>
+              );
+            })}
+          </div>
+        )}
+      </section>
+    </div>
+  );
+}
+
+const MONTHLY_METRIC_CONFIG = {
+  monthlyTalkingTime: {
+    title: "Monthly talk time",
+    dailyLabel: "Talk time",
+    dailyKey: "talkingTime",
+    icon: Clock3,
+    format: formatTime,
+  },
+  monthlyCalls: {
+    title: "Monthly calls",
+    dailyLabel: "Calls",
+    dailyKey: "calls",
+    icon: PhoneCall,
+    format: (value) => Number(value || 0).toLocaleString("en-US"),
+  },
+  monthlyMissedCalls: {
+    title: "Monthly unanswered calls",
+    dailyLabel: "Unanswered calls",
+    dailyKey: "unanswered",
+    icon: PhoneMissed,
+    format: (value) => Number(value || 0).toLocaleString("en-US"),
+  },
+};
+
+function MonthlyMetricDialog({ employee, month, metric, loading, error, onClose }) {
+  const config = MONTHLY_METRIC_CONFIG[metric];
+  const MetricIcon = config.icon;
+  const days = Array.isArray(employee.dailyMetrics) ? employee.dailyMetrics : [];
+  const monthLabel = new Date(`${month}-01T00:00:00`).toLocaleDateString("en-US", {
+    month: "long",
+    year: "numeric",
+  });
+
+  useEffect(() => {
+    function onKeyDown(event) {
+      if (event.key === "Escape") onClose();
+    }
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [onClose]);
+
+  return (
+    <div className="dash-metric-overlay" onMouseDown={(event) => {
+      if (event.target === event.currentTarget) onClose();
+    }}>
+      <section className="dash-metric-dialog" role="dialog" aria-modal="true" aria-labelledby="dash-metric-title">
+        <header className="dash-metric-dialog-header">
+          <div className="dash-metric-dialog-heading">
+            <span className="dash-metric-dialog-icon"><MetricIcon size={18} /></span>
+            <div>
+              <span>{monthLabel}</span>
+              <h2 id="dash-metric-title">{config.title}</h2>
+              <p>{employee.fullName} · {employee.teamName}</p>
+            </div>
+          </div>
+          <button type="button" className="dash-metric-close" onClick={onClose} aria-label="Close monthly details">
+            <X size={18} />
+          </button>
+        </header>
+        <div className="dash-metric-days">
+          {loading ? (
+            <div className="dash-metric-empty" role="status">Loading daily details…</div>
+          ) : error ? (
+            <div className="dash-metric-empty is-error" role="alert">{error}</div>
+          ) : days.length ? (
+            <table>
+              <thead><tr><th>Day</th><th>{config.dailyLabel}</th></tr></thead>
+              <tbody>
+                {days.map((day) => {
+                  const parsedDate = new Date(`${day.date}T00:00:00`);
+                  const dateLabel = Number.isNaN(parsedDate.getTime())
+                    ? day.date
+                    : parsedDate.toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" });
+                  const dayNumber = Number(String(day.date).slice(-2));
+                  return (
+                    <tr key={day.date}>
+                      <td>
+                        <span className="dash-metric-day-label">
+                          <strong>Day {Number.isInteger(dayNumber) ? dayNumber : dateLabel}</strong>
+                          <small>{dateLabel}</small>
+                        </span>
+                      </td>
+                      <td className={metric === "monthlyMissedCalls" ? "is-unanswered" : ""}>
+                        {config.format(day[config.dailyKey])}
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          ) : (
+            <div className="dash-metric-empty">No daily details are available for this employee and month.</div>
+          )}
+        </div>
+      </section>
+    </div>
+  );
+}
+
+function ManualKpiDialog({ employee, month, value, error, saving, onValueChange, onClose, onSave }) {
+  const monthLabel = new Date(`${month}-01T00:00:00`).toLocaleDateString("en-US", {
+    month: "long",
+    year: "numeric",
+  });
+
+  useEffect(() => {
+    function onKeyDown(event) {
+      if (event.key === "Escape" && !saving) onClose();
+    }
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [onClose, saving]);
+
+  return (
+    <div className="dash-metric-overlay" onMouseDown={(event) => {
+      if (event.target === event.currentTarget && !saving) onClose();
+    }}>
+      <section className="dash-manual-kpi-dialog" role="dialog" aria-modal="true" aria-labelledby="dash-manual-kpi-title">
+        <header className="dash-metric-dialog-header">
+          <div className="dash-metric-dialog-heading">
+            <span className="dash-metric-dialog-icon"><Gauge size={18} /></span>
+            <div>
+              <span>MANUAL KPI · {monthLabel}</span>
+              <h2 id="dash-manual-kpi-title">Adjust employee KPI</h2>
+              <p>{employee.fullName} · {employee.teamName}</p>
+            </div>
+          </div>
+          <button type="button" className="dash-metric-close" onClick={onClose} disabled={saving} aria-label="Close KPI editor">
+            <X size={18} />
+          </button>
+        </header>
+        <form className="dash-manual-kpi-form" onSubmit={(event) => {
+          event.preventDefault();
+          onSave();
+        }}>
+          <label>
+            <span>Manual KPI (%)</span>
+            <input
+              type="number"
+              min="0"
+              max="100"
+              step="0.1"
+              value={value}
+              onChange={(event) => onValueChange(event.target.value)}
+              disabled={saving}
+              autoFocus
+            />
+          </label>
+          <p>Set a value from 0 to 100. Leave blank to clear this month’s manual override.</p>
+          {error && <div className="dash-manual-kpi-error" role="alert">{error}</div>}
+          <footer>
+            <button type="button" className="dash-manual-kpi-cancel" onClick={onClose} disabled={saving}>Cancel</button>
+            <button type="submit" className="dash-manual-kpi-save" disabled={saving}>
+              <Save size={15} /> {saving ? "Saving…" : "Save KPI"}
+            </button>
+          </footer>
+        </form>
+      </section>
+    </div>
+  );
+}
+
+export default function DashboardPage({ user, can, onOpenAgentProfile, onOpenEmployeeEvaluations, onViewEmployeeDetails }) {
   const today = useMemo(() => localStamp(), []);
   const [month, setMonth] = useState(today.month);
   const months = useMemo(() => {
@@ -275,6 +557,8 @@ export default function DashboardPage({ user, can }) {
   const [kpiRange, setKpiRange] = useState({ min: 0, max: 100 });
   const [showFilters, setShowFilters] = useState(false);
   const [showColumnSelector, setShowColumnSelector] = useState(false);
+  const [showOverview, setShowOverview] = useState(false);
+  const [showSavedViews, setShowSavedViews] = useState(false);
   const [visibleColumns, setVisibleColumns] = useState(DEFAULT_VISIBLE);
   const [columnWidths, setColumnWidths] = useState(DEFAULT_WIDTHS);
   const [rowHeight, setRowHeight] = useState(46);
@@ -286,9 +570,41 @@ export default function DashboardPage({ user, can }) {
   const [presetsReady, setPresetsReady] = useState(false);
   const [presetsBusy, setPresetsBusy] = useState(false);
   const [presetsError, setPresetsError] = useState("");
+  const [qualityEmployee, setQualityEmployee] = useState(null);
+  const [qualityCallData, setQualityCallData] = useState(null);
+  const [qualityCallsLoading, setQualityCallsLoading] = useState(false);
+  const [qualityCallsError, setQualityCallsError] = useState("");
+  const [monthlyMetric, setMonthlyMetric] = useState(null);
+  const [employeeContextMenu, setEmployeeContextMenu] = useState(null);
+  const [monthlyMetricLoading, setMonthlyMetricLoading] = useState(false);
+  const [monthlyMetricError, setMonthlyMetricError] = useState("");
+  const [manualKpiEmployee, setManualKpiEmployee] = useState(null);
+  const [manualKpiValue, setManualKpiValue] = useState("");
+  const [manualKpiSaving, setManualKpiSaving] = useState(false);
+  const [manualKpiError, setManualKpiError] = useState("");
+  const canEditManualKpi = user?.role === "Admin"
+    || user?.role === "Quality"
+    || (typeof can === "function" && can("canManageEmployees"));
   const dragRef = useRef(null);
+  const employeeContextMenuRef = useRef(null);
   const dataRef = useRef(null);
   dataRef.current = dashboardData;
+
+  useEffect(() => {
+    if (!employeeContextMenu) return undefined;
+    function dismissOutside(event) {
+      if (!employeeContextMenuRef.current?.contains(event.target)) setEmployeeContextMenu(null);
+    }
+    function dismissOnEscape(event) {
+      if (event.key === "Escape") setEmployeeContextMenu(null);
+    }
+    document.addEventListener("pointerdown", dismissOutside);
+    document.addEventListener("keydown", dismissOnEscape);
+    return () => {
+      document.removeEventListener("pointerdown", dismissOutside);
+      document.removeEventListener("keydown", dismissOnEscape);
+    };
+  }, [employeeContextMenu]);
 
   function applyFilterPreset(preset) {
     const config = preset?.config;
@@ -321,6 +637,7 @@ export default function DashboardPage({ user, can }) {
       const dashboardResult = await window.qaDesk.dashboard.summary({
         month: nextMonth,
         date: nextDate,
+        includeDailyMetrics: true,
       });
       if (!dashboardResult.ok) {
         setError(dashboardResult.message || "Dashboard data could not be loaded.");
@@ -371,6 +688,30 @@ export default function DashboardPage({ user, can }) {
     if (!presetsReady) return;
     void loadDashboardData(month, date);
   }, [month, date, loadDashboardData, presetsReady]);
+
+  useEffect(() => {
+    if (!qualityEmployee) return undefined;
+    let active = true;
+    async function loadQualityCalls() {
+      setQualityCallsLoading(true);
+      setQualityCallsError("");
+      setQualityCallData(null);
+      try {
+        if (!window.qaDesk?.qualityEvaluation?.callList) {
+          throw new Error("Quality review data is unavailable. Restart the desktop app.");
+        }
+        const result = await window.qaDesk.qualityEvaluation.callList(qualityEmployee.id, month);
+        if (!result?.ok) throw new Error(result?.message || "Quality reviews could not be loaded.");
+        if (active) setQualityCallData(result);
+      } catch (loadError) {
+        if (active) setQualityCallsError(loadError.message || "Quality reviews could not be loaded.");
+      } finally {
+        if (active) setQualityCallsLoading(false);
+      }
+    }
+    void loadQualityCalls();
+    return () => { active = false; };
+  }, [qualityEmployee?.id, month]);
 
   useEffect(() => {
     function onMove(event) {
@@ -495,6 +836,7 @@ export default function DashboardPage({ user, can }) {
       missedCalls: sortedEmployees.reduce((sum, employee) => sum + (Number(employee.dailyMissedCalls) || 0), 0),
       talk: sortedEmployees.reduce((sum, employee) => sum + (Number(employee.dailyTalkingTime) || 0), 0),
       topName: top?.fullName || "—",
+      topKpi: top ? Number(top.totalKpi) || 0 : 0,
     };
   }, [sortedEmployees, dashboardData]);
 
@@ -528,8 +870,100 @@ export default function DashboardPage({ user, can }) {
   }
 
   function changeMonth(nextMonth) {
+    setMonthlyMetric(null);
+    setMonthlyMetricError("");
+    setManualKpiEmployee(null);
     setMonth(nextMonth);
     setDate(clampDateToMonth(nextMonth, date));
+  }
+
+  function openManualKpiEditor(employee) {
+    setMonthlyMetric(null);
+    setManualKpiError("");
+    setManualKpiValue(String(Number(employee.manualKpi) || 0));
+    setManualKpiEmployee(employee);
+  }
+
+  function openEmployeeContextMenu(event, employee) {
+    event.preventDefault();
+    const menuWidth = 264;
+    const menuHeight = 188;
+    setEmployeeContextMenu({
+      employee,
+      month: localStamp().month,
+      x: Math.min(event.clientX, Math.max(8, window.innerWidth - menuWidth - 8)),
+      y: Math.min(event.clientY, Math.max(8, window.innerHeight - menuHeight - 8)),
+    });
+  }
+
+  async function openMonthlyMetric(employee, metric) {
+    setManualKpiEmployee(null);
+    setMonthlyMetric({ employeeId: employee.id, metric });
+    setMonthlyMetricError("");
+
+    if (Array.isArray(employee.dailyMetrics) && employee.dailyMetrics.length > 0) {
+      setMonthlyMetricLoading(false);
+      return;
+    }
+
+    setMonthlyMetricLoading(true);
+    try {
+      const refreshResult = await window.qaDesk?.pageCache?.refreshPage?.();
+      if (!refreshResult?.ok) {
+        throw new Error(refreshResult?.message || "Dashboard cache could not be refreshed.");
+      }
+
+      const result = await window.qaDesk?.dashboard?.summary?.({
+        month,
+        date,
+        includeDailyMetrics: true,
+      });
+      if (!result?.ok) {
+        throw new Error(result?.message || "Daily dashboard details could not be loaded.");
+      }
+
+      setDashboardData(result);
+      const updatedEmployee = result.employees?.find((item) => item.id === employee.id);
+      if (!Array.isArray(updatedEmployee?.dailyMetrics) || updatedEmployee.dailyMetrics.length === 0) {
+        throw new Error("Daily details are missing from the running desktop process. Fully close and reopen the app, then try again.");
+      }
+    } catch (error) {
+      setMonthlyMetricError(error instanceof Error ? error.message : String(error));
+    } finally {
+      setMonthlyMetricLoading(false);
+    }
+  }
+
+  async function saveManualKpi() {
+    if (!manualKpiEmployee) return;
+    const rawValue = manualKpiValue.trim();
+    const value = Number(rawValue);
+    if (rawValue && (!Number.isFinite(value) || value < 0 || value > 100)) {
+      setManualKpiError("Enter a Manual KPI from 0 to 100, or leave it blank to clear the override.");
+      return;
+    }
+
+    setManualKpiSaving(true);
+    setManualKpiError("");
+    try {
+      const updateManualKpi = window.qaDesk?.employees?.updateManualKpi;
+      if (!updateManualKpi) {
+        throw new Error("Manual KPI editing is unavailable. Restart the desktop app and try again.");
+      }
+      const result = await updateManualKpi({
+        month,
+        updates: { [manualKpiEmployee.id]: rawValue ? value : "" },
+      });
+      if (!result?.ok) {
+        throw new Error(result?.message || "Manual KPI could not be saved.");
+      }
+      setManualKpiEmployee(null);
+      await loadDashboardData(month, date);
+    } catch (saveError) {
+      setManualKpiError(saveError.message || "Manual KPI could not be saved. Check the database connection and try again.");
+    } finally {
+      setManualKpiSaving(false);
+    }
   }
 
   function currentFilterConfig() {
@@ -716,7 +1150,7 @@ export default function DashboardPage({ user, can }) {
         setError(result.message || "Email sent successfully!");
       }
     } catch (err) {
-      setError("Email could not be sent. Check your connection and SMTP settings.");
+      setError("Email could not be sent by the central mail service. Check your connection and try again.");
     } finally {
       setSendingEmail(false);
     }
@@ -739,128 +1173,191 @@ export default function DashboardPage({ user, can }) {
     return <div className="dashboard-page"><div className="dash-loading">Loading performance data…</div></div>;
   }
 
+  if (qualityEmployee) {
+    return (
+      <QualityReviewPage
+        employee={qualityEmployee}
+        month={month}
+        months={months}
+        onMonthChange={(nextMonth) => {
+          if (nextMonth === month) return;
+          setQualityCallsLoading(true);
+          setQualityCallsError("");
+          setQualityCallData(null);
+          changeMonth(nextMonth);
+        }}
+        onBack={() => setQualityEmployee(null)}
+        loading={qualityCallsLoading}
+        error={qualityCallsError}
+        data={qualityCallData}
+      />
+    );
+  }
+
   return (
     <div className="dashboard-page" style={{ "--dash-row-h": `${rowHeight}px` }}>
-      <header className="dash-chrome">
-        <div className="dash-chrome-row">
-          <div className="dash-title-block">
-            <h2>Dashboard</h2>
-            <span>{formatDate(date)}</span>
+      <header className="dash-header">
+        <div className="dash-hero">
+          <div className="dash-hero-copy">
+            <span className="dash-kicker">NORTHSTAR · PERFORMANCE</span>
+            <h1>Dashboard</h1>
+            <p>Track team activity, sales progress, and quality performance for the selected period.</p>
+            <span className="dash-date"><CalendarDays size={14} />{formatDate(date)}</span>
           </div>
-          <div className="dash-control-bar">
-            <label className="dash-search">
-              <Search size={15} />
-              <input
-                type="search"
-                placeholder="Search employee, 3CX, Awfar, team"
-                value={searchQuery}
-                onChange={(event) => setSearchQuery(event.target.value)}
-              />
+          <div className="dash-hero-controls">
+            <label className="dash-period-label">
+              <span>Reporting period</span>
+              <div className="dash-period-group" aria-label="Period">
+                <select value={month} onChange={(event) => changeMonth(event.target.value)} aria-label="Month">
+                  {months.map((item) => <option key={item.value} value={item.value}>{item.label}</option>)}
+                </select>
+                <select value={date} onChange={(event) => setDate(event.target.value)} aria-label="Day">
+                  {dayOptions.map((item) => <option key={item.value} value={item.value}>{item.label}</option>)}
+                </select>
+              </div>
             </label>
-            <div className="dash-period-group" aria-label="Period">
-              <select value={month} onChange={(event) => changeMonth(event.target.value)} aria-label="Month">
-                {months.map((item) => <option key={item.value} value={item.value}>{item.label}</option>)}
-              </select>
-              <select value={date} onChange={(event) => setDate(event.target.value)} aria-label="Day">
-                {dayOptions.map((item) => <option key={item.value} value={item.value}>{item.label}</option>)}
-              </select>
-            </div>
-            <div className="dash-actions">
-              <button type="button" className={showFilters ? "is-on" : ""} onClick={() => setShowFilters((value) => !value)}>
-                <Filter size={15} /> Filters
-              </button>
-              <button type="button" className={showColumnSelector ? "is-on" : ""} onClick={() => setShowColumnSelector((value) => !value)}>
-                <Columns3 size={15} /> Columns
-              </button>
-              <button type="button" className="dash-refresh" disabled={refreshing} onClick={() => void loadDashboardData(month, date)}>
-                <RefreshCw size={15} className={refreshing ? "is-spinning" : ""} />
-                {refreshing ? "Refreshing" : "Refresh"}
-              </button>
-              <button type="button" className="dash-export" onClick={exportToExcel}>
-                <Download size={15} /> Excel
-              </button>
-              {can("canSendEmails") && <button type="button" className="dash-export" onClick={sendEmailReport} disabled={sendingEmail}>
-                <Mail size={15} /> {sendingEmail ? "Sending..." : "Email"}
-              </button>}
-            </div>
+            <button type="button" className="dash-refresh" disabled={refreshing} onClick={async () => {
+              const cacheResult = await window.qaDesk.pageCache.refreshPage();
+              if (!cacheResult?.ok) {
+                setError(cacheResult?.message || "Dashboard cache could not be refreshed.");
+                return;
+              }
+              await loadDashboardData(month, date);
+            }}>
+              <RefreshCw size={15} className={refreshing ? "is-spinning" : ""} />
+              {refreshing ? "Refreshing…" : "Refresh"}
+            </button>
           </div>
         </div>
-
-        <section className="dash-metrics" aria-label="Summary">
-          <div><span>Employees</span><strong>{stats.total}</strong></div>
-          <div><span>Visible</span><strong>{stats.filtered}</strong></div>
-          <div><span>Avg KPI</span><strong>{stats.filtered ? `${formatNumber(stats.avgKpi)}%` : "—"}</strong></div>
-          <div className="dash-zones">
-            <span>Sales zones</span>
-            <strong>
-              <b className="is-green">{stats.green} G</b>
-              <b className="is-yellow">{stats.yellow} Y</b>
-              <b className="is-red">{stats.red} R</b>
-            </strong>
+        <div className="dash-toolbar">
+          <label className="dash-search">
+            <Search size={16} />
+            <input
+              type="search"
+              placeholder="Search employees, IDs, or teams"
+              value={searchQuery}
+              onChange={(event) => setSearchQuery(event.target.value)}
+            />
+          </label>
+          <div className="dash-actions">
+            <button type="button" className={showFilters ? "is-on" : ""} onClick={() => setShowFilters((value) => !value)}>
+              <Filter size={15} /> Filters
+            </button>
+            <button type="button" className={showColumnSelector ? "is-on" : ""} onClick={() => setShowColumnSelector((value) => !value)}>
+              <Columns3 size={15} /> Columns
+            </button>
+            {!showOverview && <button type="button" onClick={() => setShowOverview(true)}>
+              <Eye size={15} /> Show overview
+            </button>}
+            {!showSavedViews && <button type="button" onClick={() => setShowSavedViews(true)}>
+              <Bookmark size={15} /> Show saved views
+            </button>}
+            <button type="button" className="dash-export" onClick={exportToExcel}>
+              <Download size={15} /> Export Excel
+            </button>
+            {can("canSendEmails") && <button type="button" className="dash-email" onClick={sendEmailReport} disabled={sendingEmail}>
+              <Mail size={15} /> {sendingEmail ? "Sending…" : "Email report"}
+            </button>}
           </div>
-          <div><span>Day calls</span><strong>{stats.calls.toLocaleString()}</strong></div>
-          <div><span>Day unanswered</span><strong style={{ color: "#d97706" }}>{stats.missedCalls.toLocaleString()}</strong></div>
-          <div><span>Day talk</span><strong>{formatTime(stats.talk)}</strong></div>
-          <div><span>Quality wt</span><strong>{stats.filtered ? `${formatNumber(stats.avgQuality)}%` : "—"}</strong></div>
-          <div className="dash-top-metric"><span>Top KPI</span><strong title={stats.topName}>{stats.topName}</strong></div>
-        </section>
+        </div>
       </header>
 
       {error && <div className="dash-error" role="alert">{error}<button type="button" onClick={() => setError("")} aria-label="Dismiss"><X size={14} /></button></div>}
       {presetsError && <div className="dash-error" role="alert">{presetsError}<button type="button" onClick={() => setPresetsError("")} aria-label="Dismiss"><X size={14} /></button></div>}
 
-      <section className="dash-presets" aria-label="Saved dashboard filters">
-        <div className="dash-preset-title"><Bookmark size={15} /><strong>Saved filters</strong></div>
-        <select
-          value={selectedPresetId}
-          onChange={(event) => {
-            const id = event.target.value;
-            const preset = filterPresets.find((item) => item.id === id);
-            setSelectedPresetId(id);
-            setPresetName(preset?.name || "");
-            setAutoApplyPreset(Boolean(id && id === defaultPresetId));
-          }}
-          disabled={!presetsReady || presetsBusy}
-          aria-label="Choose a saved dashboard filter"
-        >
-          <option value="">New filter</option>
-          {filterPresets.map((preset) => <option key={preset.id} value={preset.id}>{preset.name}</option>)}
-        </select>
-        <input
-          type="text"
-          maxLength={80}
-          value={presetName}
-          onChange={(event) => setPresetName(event.target.value)}
-          placeholder="Filter name"
-          aria-label="Saved filter name"
-          disabled={!presetsReady || presetsBusy}
-        />
-        <button type="button" onClick={saveFilterPreset} disabled={!presetsReady || presetsBusy}>
-          <Save size={14} /> {presetsBusy ? "Saving…" : "Save current"}
-        </button>
-        <button
-          type="button"
-          onClick={() => applyFilterPreset(filterPresets.find((preset) => preset.id === selectedPresetId))}
-          disabled={!selectedPresetId || presetsBusy}
-        >
-          Apply
-        </button>
-        <button type="button" className="dash-preset-delete" onClick={deleteFilterPreset} disabled={!selectedPresetId || presetsBusy} aria-label="Delete saved filter">
-          <Trash2 size={14} />
-        </button>
-        <label className="dash-preset-default">
+      {showOverview && <section className="dash-overview" aria-label="Performance overview">
+        <div className="dash-section-heading">
+          <div><span>OVERVIEW</span><h2>Performance at a glance</h2></div>
+          <p>Based on {stats.filtered.toLocaleString()} employees in the current view</p>
+          <button type="button" className="dash-section-toggle" onClick={() => setShowOverview(false)} aria-label="Hide performance overview">
+            <EyeOff size={14} /> Hide
+          </button>
+        </div>
+        <div className="dash-metrics dash-primary-metrics" aria-label="Workforce performance summary">
+          <div className="dash-metric"><span className="dash-metric-label"><Users size={16} />Total employees</span><strong>{stats.total.toLocaleString()}</strong><small>Active workforce</small></div>
+          <div className="dash-metric"><span className="dash-metric-label"><Eye size={16} />Employees in view</span><strong>{stats.filtered.toLocaleString()}</strong><small>Matching current filters</small></div>
+          <div className="dash-metric dash-metric-highlight"><span className="dash-metric-label"><Gauge size={16} />Average KPI</span><strong>{stats.filtered ? `${formatNumber(stats.avgKpi)}%` : "—"}</strong><small>Across employees in view</small></div>
+          <div className="dash-metric"><span className="dash-metric-label"><ChartNoAxesCombined size={16} />Total Sales</span><strong>{stats.sales.toLocaleString()}</strong><small>Across employees in the current view</small></div>
+          <div className="dash-metric dash-zones">
+            <span className="dash-metric-label"><ShieldCheck size={16} />Sales zones</span>
+            <strong>
+              <b className="is-green">{stats.green}<small>Green</small></b>
+              <b className="is-yellow">{stats.yellow}<small>Yellow</small></b>
+              <b className="is-red">{stats.red}<small>Red</small></b>
+            </strong>
+            <small>Current sales distribution</small>
+          </div>
+        </div>
+        <div className="dash-activity-heading"><span>DAILY ACTIVITY</span><span>{formatDate(date)}</span></div>
+        <div className="dash-metrics dash-activity-metrics" aria-label="Daily activity summary">
+          <div className="dash-metric"><span className="dash-metric-label"><PhoneCall size={16} />Calls today</span><strong>{stats.calls.toLocaleString()}</strong><small>Total calls logged</small></div>
+          <div className="dash-metric"><span className="dash-metric-label"><PhoneMissed size={16} />Unanswered</span><strong className="is-warning">{stats.missedCalls.toLocaleString()}</strong><small>Missed calls today</small></div>
+          <div className="dash-metric"><span className="dash-metric-label"><Clock3 size={16} />Talk time</span><strong>{formatTime(stats.talk)}</strong><small>Total talking time</small></div>
+          <div className="dash-metric"><span className="dash-metric-label"><Star size={16} />Quality score</span><strong>{stats.filtered ? `${formatNumber(stats.avgQuality)}%` : "—"}</strong><small>Weighted average</small></div>
+          <div className="dash-metric dash-top-metric"><span className="dash-metric-label"><Gauge size={16} />Top KPI performer</span><strong title={stats.topName}>{stats.topName}</strong><small>{stats.filtered ? `${formatNumber(stats.topKpi)}% KPI score` : "No employees in view"}</small></div>
+        </div>
+      </section>}
+
+      {showSavedViews && <section className="dash-presets-panel" aria-label="Saved dashboard filters">
+        <div className="dash-presets-heading"><span className="dash-tool-icon"><Bookmark size={16} /></span><div><h3>Saved views</h3><p>Save and reapply your preferred dashboard filters.</p></div>
+          <button type="button" className="dash-section-toggle" onClick={() => setShowSavedViews(false)} aria-label="Hide saved views">
+            <EyeOff size={14} /> Hide
+          </button>
+        </div>
+        <div className="dash-presets" aria-label="Saved dashboard filters">
+          <div className="dash-preset-title"><Bookmark size={15} /><strong>Saved filters</strong></div>
+          <select
+            value={selectedPresetId}
+            onChange={(event) => {
+              const id = event.target.value;
+              const preset = filterPresets.find((item) => item.id === id);
+              setSelectedPresetId(id);
+              setPresetName(preset?.name || "");
+              setAutoApplyPreset(Boolean(id && id === defaultPresetId));
+            }}
+            disabled={!presetsReady || presetsBusy}
+            aria-label="Choose a saved dashboard filter"
+          >
+            <option value="">New filter</option>
+            {filterPresets.map((preset) => <option key={preset.id} value={preset.id}>{preset.name}</option>)}
+          </select>
           <input
-            type="checkbox"
-            checked={autoApplyPreset}
-            disabled={!selectedPresetId || presetsBusy}
-            onChange={(event) => void setPresetAsDefault(event.target.checked)}
+            type="text"
+            maxLength={80}
+            value={presetName}
+            onChange={(event) => setPresetName(event.target.value)}
+            placeholder="Filter name"
+            aria-label="Saved filter name"
+            disabled={!presetsReady || presetsBusy}
           />
-          Apply automatically when Dashboard opens
-        </label>
-      </section>
+          <button type="button" onClick={saveFilterPreset} disabled={!presetsReady || presetsBusy}>
+            <Save size={14} /> {presetsBusy ? "Saving…" : "Save current"}
+          </button>
+          <button
+            type="button"
+            onClick={() => applyFilterPreset(filterPresets.find((preset) => preset.id === selectedPresetId))}
+            disabled={!selectedPresetId || presetsBusy}
+          >
+            Apply
+          </button>
+          <button type="button" className="dash-preset-delete" onClick={deleteFilterPreset} disabled={!selectedPresetId || presetsBusy} aria-label="Delete saved filter">
+            <Trash2 size={14} />
+          </button>
+          <label className="dash-preset-default">
+            <input
+              type="checkbox"
+              checked={autoApplyPreset}
+              disabled={!selectedPresetId || presetsBusy}
+              onChange={(event) => void setPresetAsDefault(event.target.checked)}
+            />
+            Apply automatically when Dashboard opens
+          </label>
+        </div>
+      </section>}
 
       {showFilters && (
         <section className="dash-panel">
+          <div className="dash-tool-section-heading"><span className="dash-tool-icon"><Filter size={16} /></span><div><h3>Filter employees</h3><p>Refine the results by team, sales zone, or KPI score.</p></div></div>
           <label>
             Team
             <select value={selectedTeam} onChange={(event) => setSelectedTeam(event.target.value)}>
@@ -886,14 +1383,14 @@ export default function DashboardPage({ user, can }) {
             KPI to
             <input type="number" min="0" max="100" value={kpiRange.max} onChange={(event) => setKpiRange((range) => ({ ...range, max: Number(event.target.value) }))} />
           </label>
-          <button type="button" className="dash-reset" onClick={resetFilters}><X size={14} /> Reset</button>
+          <button type="button" className="dash-reset" onClick={resetFilters}><X size={14} /> Reset filters</button>
         </section>
       )}
 
       {showColumnSelector && (
         <section className="dash-columns">
           <div className="dash-columns-head">
-            <strong><SlidersHorizontal size={14} /> Columns</strong>
+            <div className="dash-tool-section-heading"><span className="dash-tool-icon"><Columns3 size={16} /></span><div><h3>Choose table columns</h3><p>Show only the employee metrics you need.</p></div></div>
             <button type="button" onClick={resetColumns}>Show all</button>
           </div>
           <div className="dash-columns-grid">
@@ -908,8 +1405,13 @@ export default function DashboardPage({ user, can }) {
         </section>
       )}
 
-      <div className="dash-table-wrap">
-        <table className="dash-table" style={{ width: Math.max(tableWidth, 960) }}>
+      <section className="dash-table-panel">
+        <header className="dash-table-heading">
+          <div><span>EMPLOYEE DETAILS</span><h2>Performance breakdown</h2><p>Sort by a column or resize it to customize your view.</p></div>
+          <span className="dash-result-count"><strong>{sortedEmployees.length.toLocaleString()}</strong> employees</span>
+        </header>
+        <div className="dash-table-wrap">
+          <table className="dash-table" style={{ width: Math.max(tableWidth, 960) }}>
           <colgroup>
             {visibleDefs.map((column) => (
               <col key={column.key} style={{ width: columnWidths[column.key] || 120 }} />
@@ -940,10 +1442,16 @@ export default function DashboardPage({ user, can }) {
           </thead>
           <tbody>
             {sortedEmployees.map((employee) => (
-              <tr key={`${employee.id}-${date}`} className={employee.salesZone === "Green" ? "is-green" : employee.salesZone === "Red" ? "is-red" : ""}>
+              <tr key={`${employee.id}-${date}`} className={employee.salesZone === "Green" ? "is-green" : employee.salesZone === "Yellow" ? "is-yellow" : employee.salesZone === "Red" ? "is-red" : ""}>
                 {visibleColumns.fullName && (
-                  <td className="is-sticky dash-name" style={{ width: columnWidths.fullName }}>
-                    <strong>{employee.fullName}</strong>
+                  <td
+                    className="is-sticky dash-name"
+                    style={{ width: columnWidths.fullName }}
+                    onContextMenu={(event) => openEmployeeContextMenu(event, employee)}
+                  >
+                    {onOpenAgentProfile
+                      ? <button type="button" className="dash-employee-link" onClick={() => onOpenAgentProfile(employee)}>{employee.fullName}</button>
+                      : <strong>{employee.fullName}</strong>}
                     <small>{employee.employeeType || ""}</small>
                   </td>
                 )}
@@ -983,9 +1491,51 @@ export default function DashboardPage({ user, can }) {
                 {visibleColumns.dailyCalls && <td className="is-num">{Number(employee.dailyCalls || 0).toLocaleString()}</td>}
                 {visibleColumns.dailyMissedCalls && <td className="is-num" style={{ color: "#d97706" }}>{Number(employee.dailyMissedCalls || 0).toLocaleString()}</td>}
                 {visibleColumns.dailyTalkingTime && <td className="is-num">{formatTime(employee.dailyTalkingTime)}</td>}
-                {visibleColumns.monthlyTalkingTime && <td className="is-num">{formatTime(employee.monthlyTalkingTime)}</td>}
-                {visibleColumns.monthlyCalls && <td className="is-num">{Number(employee.monthlyCalls || 0).toLocaleString()}</td>}
-                {visibleColumns.monthlyMissedCalls && <td className="is-num" style={{ color: "#d97706" }}>{Number(employee.monthlyMissedCalls || 0).toLocaleString()}</td>}
+                {visibleColumns.monthlyTalkingTime && (
+                  <td className="is-num">
+                    <button
+                      type="button"
+                      className="dash-monthly-metric-link"
+                      disabled={refreshing || dashboardData?.month !== month}
+                      onClick={() => openMonthlyMetric(employee, "monthlyTalkingTime")}
+                      aria-haspopup="dialog"
+                      aria-label={`View ${month} daily talk time for ${employee.fullName}`}
+                      title={`View daily talk time for ${employee.fullName}`}
+                    >
+                      {formatTime(employee.monthlyTalkingTime)}
+                    </button>
+                  </td>
+                )}
+                {visibleColumns.monthlyCalls && (
+                  <td className="is-num">
+                    <button
+                      type="button"
+                      className="dash-monthly-metric-link"
+                      disabled={refreshing || dashboardData?.month !== month}
+                      onClick={() => openMonthlyMetric(employee, "monthlyCalls")}
+                      aria-haspopup="dialog"
+                      aria-label={`View ${month} daily calls for ${employee.fullName}`}
+                      title={`View daily calls for ${employee.fullName}`}
+                    >
+                      {Number(employee.monthlyCalls || 0).toLocaleString()}
+                    </button>
+                  </td>
+                )}
+                {visibleColumns.monthlyMissedCalls && (
+                  <td className="is-num">
+                    <button
+                      type="button"
+                      className="dash-monthly-metric-link is-unanswered"
+                      disabled={refreshing || dashboardData?.month !== month}
+                      onClick={() => openMonthlyMetric(employee, "monthlyMissedCalls")}
+                      aria-haspopup="dialog"
+                      aria-label={`View ${month} daily unanswered calls for ${employee.fullName}`}
+                      title={`View daily unanswered calls for ${employee.fullName}`}
+                    >
+                      {Number(employee.monthlyMissedCalls || 0).toLocaleString()}
+                    </button>
+                  </td>
+                )}
                 {visibleColumns.talkingTimePercent && (
                   <td>
                     <WeightCell
@@ -1006,11 +1556,24 @@ export default function DashboardPage({ user, can }) {
                 )}
                 {visibleColumns.qualityPercent && (
                   <td>
-                    <WeightCell
-                      earned={employee.qualityPercent}
-                      weight={employee.qualityWeight}
-                      title={`Earned ${formatNumber(employee.qualityPercent, 2)}% of ${formatNumber(employee.qualityWeight || 0)}% quality weight`}
-                    />
+                    <button
+                      type="button"
+                      className="dash-quality-review-link"
+                      onClick={() => {
+                        setQualityCallsLoading(true);
+                        setQualityCallsError("");
+                        setQualityCallData(null);
+                        setQualityEmployee(employee);
+                      }}
+                      aria-label={`View quality reviews for ${employee.fullName}, ${formatNumber(employee.qualityPercent, 2)} percent`}
+                      title={`View evaluated calls for ${employee.fullName}`}
+                    >
+                      <WeightCell
+                        earned={employee.qualityPercent}
+                        weight={employee.qualityWeight}
+                        title={`Earned ${formatNumber(employee.qualityPercent, 2)}% of ${formatNumber(employee.qualityWeight || 0)}% quality weight`}
+                      />
+                    </button>
                   </td>
                 )}
                 {visibleColumns.manualKpi && (
@@ -1022,7 +1585,21 @@ export default function DashboardPage({ user, can }) {
                 )}
                 {visibleColumns.totalKpi && (
                   <td>
-                    <span className={`dash-kpi is-${kpiTone(employee.totalKpi)}`}>{formatNumber(employee.totalKpi)}%</span>
+                    {canEditManualKpi ? (
+                      <button
+                        type="button"
+                        className="dash-kpi-edit"
+                        disabled={refreshing || dashboardData?.month !== month}
+                        onClick={() => openManualKpiEditor(employee)}
+                        aria-haspopup="dialog"
+                        aria-label={`Edit Manual KPI for ${employee.fullName} in ${month}`}
+                        title={`Edit monthly Manual KPI for ${employee.fullName}`}
+                      >
+                        <span className={`dash-kpi is-${kpiTone(employee.totalKpi)}`}>{formatNumber(employee.totalKpi)}%</span>
+                      </button>
+                    ) : (
+                      <span className={`dash-kpi is-${kpiTone(employee.totalKpi)}`}>{formatNumber(employee.totalKpi)}%</span>
+                    )}
                   </td>
                 )}
                 {customKpiColumns.map((column) => visibleColumns[column.key] && (
@@ -1043,11 +1620,83 @@ export default function DashboardPage({ user, can }) {
         </table>
         <div className="dash-row-handle" onMouseDown={startRowResize} title="Drag to change row height" />
       </div>
+      </section>
 
       <footer className="dash-foot">
         <span>{sortedEmployees.length} of {dashboardData?.employees?.length || 0} employees</span>
         <span>{date} · drag column edges to resize · drag the bar under the table to resize rows</span>
       </footer>
+      {employeeContextMenu && (() => {
+        const monthLabel = new Date(`${employeeContextMenu.month}-01T00:00:00`).toLocaleDateString("en-US", {
+          month: "long",
+          year: "numeric",
+        });
+        const employee = employeeContextMenu.employee;
+        return (
+          <div
+            ref={employeeContextMenuRef}
+            className="dash-employee-context-menu"
+            role="menu"
+            aria-label={`Actions for ${employee.fullName}`}
+            style={{ left: employeeContextMenu.x, top: employeeContextMenu.y }}
+          >
+            <div className="dash-employee-context-heading">
+              <strong>{employee.fullName}</strong>
+              <small>Employee options</small>
+            </div>
+            <button type="button" role="menuitem" disabled={!onOpenAgentProfile} onClick={() => {
+              setEmployeeContextMenu(null);
+              onOpenAgentProfile?.(employee);
+            }}>
+              <Eye size={16} />
+              <span>Open profile</span>
+            </button>
+            <button type="button" role="menuitem" disabled={!onOpenEmployeeEvaluations} onClick={() => {
+              setEmployeeContextMenu(null);
+              onOpenEmployeeEvaluations?.(employee, employeeContextMenu.month);
+            }}>
+              <PhoneCall size={16} />
+              <span>Call evaluations · {monthLabel}</span>
+            </button>
+            <button type="button" role="menuitem" disabled={!onViewEmployeeDetails} onClick={() => {
+              setEmployeeContextMenu(null);
+              onViewEmployeeDetails?.(employee);
+            }}>
+              <Users size={16} />
+              <span>Personal details</span>
+            </button>
+          </div>
+        );
+      })()}
+      {monthlyMetric && (() => {
+        const employee = dashboardData?.employees?.find((item) => item.id === monthlyMetric.employeeId);
+        return employee ? (
+          <MonthlyMetricDialog
+            employee={employee}
+            month={month}
+            metric={monthlyMetric.metric}
+            loading={monthlyMetricLoading}
+            error={monthlyMetricError}
+            onClose={() => setMonthlyMetric(null)}
+          />
+        ) : null;
+      })()}
+      {manualKpiEmployee && (
+        <ManualKpiDialog
+          employee={manualKpiEmployee}
+          month={month}
+          value={manualKpiValue}
+          error={manualKpiError}
+          saving={manualKpiSaving}
+          onValueChange={setManualKpiValue}
+          onClose={() => {
+            if (manualKpiSaving) return;
+            setManualKpiEmployee(null);
+            setManualKpiError("");
+          }}
+          onSave={saveManualKpi}
+        />
+      )}
     </div>
   );
 }

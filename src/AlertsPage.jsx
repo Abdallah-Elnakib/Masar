@@ -11,6 +11,8 @@ import {
   Users,
   X,
   Loader2,
+  History,
+  Clock,
 } from "lucide-react";
 import "./alerts-page.css";
 
@@ -41,6 +43,31 @@ function formatNumber(value, digits = 1) {
   const number = Number(value);
   if (Number.isNaN(number)) return "—";
   return number.toLocaleString("en-US", { minimumFractionDigits: digits, maximumFractionDigits: digits });
+}
+
+function getRecentMonthKeys(count) {
+  const now = new Date();
+  return Array.from({ length: count }, (_, offset) => {
+    const date = new Date(now.getFullYear(), now.getMonth() - offset, 1);
+    return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}`;
+  });
+}
+
+function formatMonth(month) {
+  const [year, monthNumber] = month.split("-").map(Number);
+  return new Date(year, monthNumber - 1, 1).toLocaleDateString("en-US", { year: "numeric", month: "long" });
+}
+
+function getMonthKey(value) {
+  const date = value instanceof Date ? value : new Date(value);
+  if (Number.isNaN(date.getTime())) return "";
+  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}`;
+}
+
+function formatEvaluationAnswer(answer) {
+  if (Array.isArray(answer)) return answer.length ? answer.join(", ") : "—";
+  if (answer === undefined || answer === null || answer === "") return "—";
+  return String(answer);
 }
 
 const EmployeeRow = memo(({ employee, onOpenActionPlan, onViewData }) => {
@@ -86,7 +113,7 @@ EmployeeRow.displayName = "EmployeeRow";
 
 EmployeeRow.displayName = "EmployeeRow";
 
-export default function AlertsPage() {
+export default function AlertsPage({ onAlertsCountUpdate }) {
   const [months, setMonths] = useState(DEFAULT_MONTHS);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -96,6 +123,13 @@ export default function AlertsPage() {
   const [selectedEmployee, setSelectedEmployee] = useState(null);
   const [showEmployeeModal, setShowEmployeeModal] = useState(false);
   const [showActionPlanModal, setShowActionPlanModal] = useState(false);
+  const [showEmployeeHistory, setShowEmployeeHistory] = useState(false);
+  const [employeeHistoryLoading, setEmployeeHistoryLoading] = useState(false);
+  const [employeeHistoryMonthKeys, setEmployeeHistoryMonthKeys] = useState([]);
+  const [employeeCallEvaluations, setEmployeeCallEvaluations] = useState([]);
+  const [employeeCallEvaluationsError, setEmployeeCallEvaluationsError] = useState("");
+  const [employeeCoachingReports, setEmployeeCoachingReports] = useState([]);
+  const [employeeCoachingReportsError, setEmployeeCoachingReportsError] = useState("");
   const [showEmailModal, setShowEmailModal] = useState(false);
   const [actionPlanData, setActionPlanData] = useState({ strengths: "", weaknesses: "", nextSteps: "" });
   const [emailRecipients, setEmailRecipients] = useState([]);
@@ -112,6 +146,8 @@ export default function AlertsPage() {
     includeTalkTime: true,
     includeKPI: true,
   });
+  const [historyData, setHistoryData] = useState(null);
+  const [historyMonth, setHistoryMonth] = useState("");
 
   const loadAlertsData = useCallback(async () => {
     setLoading(true);
@@ -121,9 +157,9 @@ export default function AlertsPage() {
         setError("Alerts API is not available. Restart the desktop app.");
         return;
       }
-      const result = await window.qaDesk.alerts.list({ 
+      const result = await window.qaDesk.alerts.list({
         months,
-        teamId: selectedTeam === "all" ? null : selectedTeam 
+        teamId: selectedTeam === "all" ? null : selectedTeam
       });
       if (!result.ok) {
         setError(result.message || "Alerts data could not be loaded.");
@@ -142,9 +178,29 @@ export default function AlertsPage() {
     }
   }, [months, selectedTeam]);
 
+  const loadHistoryData = useCallback(async () => {
+    try {
+      if (!window.qaDesk?.alerts?.getHistory) {
+        return;
+      }
+      const now = new Date();
+      const targetMonth = historyMonth || `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`;
+      const result = await window.qaDesk.alerts.getHistory({ month: targetMonth });
+      if (result.ok) {
+        setHistoryData(result);
+      }
+    } catch {
+      console.error("Could not load history data");
+    }
+  }, [historyMonth]);
+
   useEffect(() => {
     void loadAlertsData();
   }, [loadAlertsData]);
+
+  useEffect(() => {
+    void loadHistoryData();
+  }, [loadHistoryData]);
 
   const filteredEmployees = useMemo(() => {
     if (!alertsData?.employees) return [];
@@ -173,6 +229,13 @@ export default function AlertsPage() {
     });
   }, [alertsData, searchQuery, months]);
 
+  // Update sidebar count when filtered employees change
+  useEffect(() => {
+    if (onAlertsCountUpdate) {
+      onAlertsCountUpdate(filteredEmployees.length);
+    }
+  }, [filteredEmployees, onAlertsCountUpdate]);
+
   const handleViewEmployeeData = (employee) => {
     setSelectedEmployee(employee);
     setShowEmployeeModal(true);
@@ -180,12 +243,87 @@ export default function AlertsPage() {
 
   const handleOpenActionPlan = (employee) => {
     setSelectedEmployee(employee);
+    setShowEmployeeHistory(false);
+    setEmployeeHistoryMonthKeys([]);
+    setEmployeeCallEvaluations([]);
+    setEmployeeCallEvaluationsError("");
+    setEmployeeCoachingReports([]);
+    setEmployeeCoachingReportsError("");
     setActionPlanData({
       strengths: employee.actionPlan?.strengths || "",
       weaknesses: employee.actionPlan?.weaknesses || "",
       nextSteps: employee.actionPlan?.nextSteps || "",
     });
     setShowActionPlanModal(true);
+  };
+
+  const handleShowEmployeeHistory = async () => {
+    if (!selectedEmployee?.id) {
+      setEmployeeCallEvaluationsError("Employee details are unavailable.");
+      setEmployeeCoachingReportsError("Employee details are unavailable.");
+      setShowEmployeeHistory(true);
+      return;
+    }
+
+    const monthKeys = getRecentMonthKeys(months);
+    const monthSet = new Set(monthKeys);
+    const employeeId = String(selectedEmployee.id);
+    setEmployeeHistoryMonthKeys(monthKeys);
+    setEmployeeHistoryLoading(true);
+    setShowEmployeeHistory(true);
+    setEmployeeCallEvaluations([]);
+    setEmployeeCallEvaluationsError("");
+    setEmployeeCoachingReports([]);
+    setEmployeeCoachingReportsError("");
+
+    try {
+      const cacheResult = await window.qaDesk?.pageCache?.refreshPage?.();
+      if (cacheResult && !cacheResult.ok) {
+        throw new Error(cacheResult.message || "Employee history could not be refreshed.");
+      }
+
+      const [callOutcome, coachingOutcome] = await Promise.all([
+        (async () => {
+          try {
+            const callList = window.qaDesk?.qualityEvaluation?.callList;
+            if (!callList) throw new Error("Call evaluation data is unavailable.");
+            const results = await Promise.all(monthKeys.map(async (month) => {
+              const result = await callList(employeeId, month);
+              if (!result?.ok) throw new Error(result?.message || `Call evaluations for ${formatMonth(month)} could not be loaded.`);
+              return (result.evaluations || []).map((evaluation) => ({ ...evaluation, month }));
+            }));
+            return { ok: true, evaluations: results.flat() };
+          } catch (error) {
+            return { ok: false, message: error instanceof Error ? error.message : String(error) };
+          }
+        })(),
+        (async () => {
+          try {
+            const reportsList = window.qaDesk?.coaching?.reportsList;
+            if (!reportsList) throw new Error("Coaching history is unavailable.");
+            const result = await reportsList(employeeId);
+            if (!result?.ok) throw new Error(result?.message || "Coaching history could not be loaded.");
+            return {
+              ok: true,
+              reports: (result.reports || []).filter((report) => monthSet.has(getMonthKey(report.createdAt))),
+            };
+          } catch (error) {
+            return { ok: false, message: error instanceof Error ? error.message : String(error) };
+          }
+        })(),
+      ]);
+
+      if (callOutcome.ok) setEmployeeCallEvaluations(callOutcome.evaluations);
+      else setEmployeeCallEvaluationsError(callOutcome.message);
+      if (coachingOutcome.ok) setEmployeeCoachingReports(coachingOutcome.reports);
+      else setEmployeeCoachingReportsError(coachingOutcome.message);
+    } catch (error) {
+      const message = error instanceof Error ? error.message : String(error);
+      setEmployeeCallEvaluationsError(message);
+      setEmployeeCoachingReportsError(message);
+    } finally {
+      setEmployeeHistoryLoading(false);
+    }
   };
 
   const handleSaveActionPlan = async () => {
@@ -263,7 +401,7 @@ export default function AlertsPage() {
       setSendingEmail(false);
     } catch (err) {
       console.error("Email error:", err);
-      setError("Email could not be sent. Check your connection and SMTP settings.");
+      setError("Email could not be sent by the central mail service. Check your connection and try again.");
       setSendingEmail(false);
     }
   };
@@ -374,6 +512,181 @@ export default function AlertsPage() {
         </div>
       </div>
 
+      {/* History Section */}
+      <div className="alerts-history-section">
+        <div className="history-header">
+          <h2>
+            <History size={24} />
+            History - {historyMonth || "Current Month"}
+          </h2>
+          <div className="history-month-selector">
+            <label>
+              <Calendar size={16} />
+              <select
+                value={historyMonth}
+                onChange={(e) => setHistoryMonth(e.target.value)}
+              >
+                <option value="">Current Month</option>
+                {(() => {
+                  const options = [];
+                  const now = new Date();
+                  for (let i = 0; i < 6; i++) {
+                    const date = new Date(now.getFullYear(), now.getMonth() - i, 1);
+                    const monthValue = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}`;
+                    const monthLabel = date.toLocaleDateString("en-US", { year: "numeric", month: "long" });
+                    options.push(
+                      <option key={monthValue} value={monthValue}>
+                        {monthLabel}
+                      </option>
+                    );
+                  }
+                  return options;
+                })()}
+              </select>
+            </label>
+          </div>
+        </div>
+
+        <div className="history-stats">
+          <div className="history-stat-card action-plans">
+            <FileText size={28} />
+            <div>
+              <strong>{historyData?.actionPlanCount || 0}</strong>
+              <span>Action Plans Added</span>
+            </div>
+          </div>
+          <div className="history-stat-card emails">
+            <Mail size={28} />
+            <div>
+              <strong>{historyData?.emailCount || 0}</strong>
+              <span>Emails Sent</span>
+            </div>
+          </div>
+        </div>
+
+        {/* Action Plans History */}
+        {historyData?.actionPlans && historyData.actionPlans.length > 0 && (
+          <div className="history-subsection">
+            <h3>
+              <FileText size={20} />
+              Action Plans Added This Month
+            </h3>
+            <div className="history-table-container">
+              <table className="history-table">
+                <thead>
+                  <tr>
+                    <th>Employee</th>
+                    <th>3CX Code</th>
+                    <th>Awfar Code</th>
+                    <th>Team</th>
+                    <th>Date Added</th>
+                    <th>Details</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {historyData.actionPlans.map((plan) => (
+                    <tr key={plan.id}>
+                      <td className="history-name-cell">
+                        <strong>{plan.employeeName}</strong>
+                      </td>
+                      <td>{plan.code3cx}</td>
+                      <td>{plan.awfarCode}</td>
+                      <td>{plan.teamName}</td>
+                      <td>{formatDate(plan.createdAt)}</td>
+                      <td>
+                        <button
+                          className="history-view-btn"
+                          onClick={() => {
+                            setSelectedEmployee({
+                              fullName: plan.employeeName,
+                              teamName: plan.teamName,
+                              actionPlan: {
+                                strengths: plan.strengths,
+                                weaknesses: plan.weaknesses,
+                                nextSteps: plan.nextSteps,
+                              },
+                            });
+                            setActionPlanData({
+                              strengths: plan.strengths,
+                              weaknesses: plan.weaknesses,
+                              nextSteps: plan.nextSteps,
+                            });
+                            setShowActionPlanModal(true);
+                          }}
+                        >
+                          View
+                        </button>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        )}
+
+        {/* Emails History */}
+        {historyData?.emails && historyData.emails.length > 0 && (
+          <div className="history-subsection">
+            <h3>
+              <Mail size={20} />
+              Emails Sent This Month
+            </h3>
+            <div className="history-table-container">
+              <table className="history-table">
+                <thead>
+                  <tr>
+                    <th>Employee</th>
+                    <th>3CX Code</th>
+                    <th>Awfar Code</th>
+                    <th>Team</th>
+                    <th>Sent To</th>
+                    <th>Date Sent</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {historyData.emails.map((email) => (
+                    <tr key={email.id}>
+                      <td className="history-name-cell">
+                        <strong>{email.employeeName}</strong>
+                      </td>
+                      <td>{email.code3cx}</td>
+                      <td>{email.awfarCode}</td>
+                      <td>{email.teamName}</td>
+                      <td className="history-emails-cell">
+                        {email.recipientEmail && (
+                          <div>
+                            <span className="email-tag employee">👤 {email.recipientEmail}</span>
+                          </div>
+                        )}
+                        {email.teamLeaderEmail && (
+                          <div>
+                            <span className="email-tag leader">👔 {email.teamLeaderEmail}</span>
+                          </div>
+                        )}
+                        {email.ccEmails && Array.isArray(email.ccEmails) && email.ccEmails.length > 0 && (
+                          <div>
+                            <span className="email-tag cc">📧 CC: {email.ccEmails.join(", ")}</span>
+                          </div>
+                        )}
+                      </td>
+                      <td>{formatDate(email.sentAt)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        )}
+
+        {historyData && !historyData.actionPlans?.length && !historyData.emails?.length && (
+          <div className="history-empty">
+            <Clock size={48} />
+            <p>No history records for this month yet.</p>
+          </div>
+        )}
+      </div>
+
       <div className="alerts-table-container">
         <table className="alerts-table">
           <thead>
@@ -479,6 +792,107 @@ export default function AlertsPage() {
                 <h3>{selectedEmployee.fullName}</h3>
                 <p>{selectedEmployee.teamName}</p>
               </div>
+
+              <button
+                type="button"
+                className="action-plan-history-button"
+                aria-expanded={showEmployeeHistory}
+                onClick={() => {
+                  if (showEmployeeHistory) setShowEmployeeHistory(false);
+                  else void handleShowEmployeeHistory();
+                }}
+              >
+                {employeeHistoryLoading ? <Loader2 size={17} className="spinner-icon" /> : <History size={17} />}
+                {employeeHistoryLoading
+                  ? "Loading evaluations and coaching..."
+                  : showEmployeeHistory
+                    ? "Hide evaluations and coaching"
+                    : `View evaluations and coaching · ${months} month${months === 1 ? "" : "s"}`}
+              </button>
+
+              {showEmployeeHistory && (
+                <section className="action-plan-history" aria-label="Employee call evaluations and coaching">
+                  <p className="action-plan-history-period">
+                    Alerts filter: {months} month{months === 1 ? "" : "s"} · {employeeHistoryMonthKeys.length
+                      ? `${formatMonth(employeeHistoryMonthKeys[employeeHistoryMonthKeys.length - 1])} – ${formatMonth(employeeHistoryMonthKeys[0])}`
+                      : ""}
+                  </p>
+                  {employeeHistoryLoading ? (
+                    <div className="action-plan-history-loading" role="status">
+                      <Loader2 size={20} className="spinner-icon" />
+                      Loading employee records...
+                    </div>
+                  ) : (
+                    <>
+                      <div className="action-plan-history-section">
+                        <header>
+                          <h4>Call evaluations</h4>
+                          {!employeeCallEvaluationsError && <span>{employeeCallEvaluations.length} calls</span>}
+                        </header>
+                        {employeeCallEvaluationsError ? (
+                          <p className="action-plan-history-error" role="alert">{employeeCallEvaluationsError}</p>
+                        ) : employeeCallEvaluations.length ? (
+                          <div className="action-plan-evaluation-list">
+                            {employeeCallEvaluations.map((evaluation) => (
+                              <article className="action-plan-evaluation-card" key={`${evaluation.month}-${evaluation.id}`}>
+                                <header>
+                                  <div>
+                                    <strong>{formatMonth(evaluation.month)} · Call {evaluation.callIndex || "—"}</strong>
+                                    <small>{evaluation.callReference || evaluation.formName || "No call reference"}</small>
+                                  </div>
+                                  <span className="action-plan-evaluation-score">{formatNumber(evaluation.score, 2)}<small> / 100</small></span>
+                                </header>
+                                {evaluation.isCritical && <span className="action-plan-critical-badge">Critical · {evaluation.criticalType || "Call"}</span>}
+                                <p className="action-plan-evaluation-feedback">{evaluation.feedback || "No written feedback was saved."}</p>
+                                {evaluation.formSnapshot?.questions?.length > 0 && (
+                                  <details className="action-plan-evaluation-answers">
+                                    <summary>Evaluation answers</summary>
+                                    {evaluation.formSnapshot.questions.map((question, index) => (
+                                      <div key={question.id || `${evaluation.id}-${index}`}>
+                                        <strong>{question.label || `Question ${index + 1}`}</strong>
+                                        <span>{formatEvaluationAnswer(evaluation.answers?.[question.id])}</span>
+                                      </div>
+                                    ))}
+                                  </details>
+                                )}
+                              </article>
+                            ))}
+                          </div>
+                        ) : (
+                          <p className="action-plan-history-empty">No call evaluations were saved during this period.</p>
+                        )}
+                      </div>
+
+                      <div className="action-plan-history-section">
+                        <header>
+                          <h4>Coaching history</h4>
+                          {!employeeCoachingReportsError && <span>{employeeCoachingReports.length} reports</span>}
+                        </header>
+                        {employeeCoachingReportsError ? (
+                          <p className="action-plan-history-error" role="alert">{employeeCoachingReportsError}</p>
+                        ) : employeeCoachingReports.length ? (
+                          <div className="action-plan-coaching-list">
+                            {employeeCoachingReports.map((report) => (
+                              <article className="action-plan-coaching-card" key={report.id}>
+                                <header>
+                                  <strong>{formatDate(report.createdAt)}</strong>
+                                  <span>Coached by {report.authorName || "—"}</span>
+                                </header>
+                                <h5>What was covered</h5>
+                                <p>{report.coachingDone || "—"}</p>
+                                <h5>Next steps</h5>
+                                <p>{report.nextSteps || "—"}</p>
+                              </article>
+                            ))}
+                          </div>
+                        ) : (
+                          <p className="action-plan-history-empty">No coaching reports were added during this period.</p>
+                        )}
+                      </div>
+                    </>
+                  )}
+                </section>
+              )}
               
               <div className="action-plan-form">
                 <div className="form-group">

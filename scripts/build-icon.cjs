@@ -5,7 +5,7 @@ const pngToIco = require("png-to-ico").default;
 
 async function buildIcon() {
   const root = path.join(__dirname, "..");
-  const sourceSvg = path.join(root, "quality-assurance.svg");
+  const sourcePng = path.join(root, "star.png");
   const tempPng256 = path.join(root, "icon-256.png");
   const tempPng128 = path.join(root, "icon-128.png");
   const tempPng64 = path.join(root, "icon-64.png");
@@ -14,35 +14,34 @@ async function buildIcon() {
   const tempPng16 = path.join(root, "icon-16.png");
   const destination = path.join(root, "quality-assurance.ico");
 
-  console.log("Converting SVG to PNG at multiple sizes...");
+  console.log("Converting star logo to PNG at multiple sizes...");
 
-  // Generate PNG files at different sizes
-  await sharp(sourceSvg)
+  await sharp(sourcePng)
     .resize(256, 256)
     .png()
     .toFile(tempPng256);
 
-  await sharp(sourceSvg)
+  await sharp(sourcePng)
     .resize(128, 128)
     .png()
     .toFile(tempPng128);
 
-  await sharp(sourceSvg)
+  await sharp(sourcePng)
     .resize(64, 64)
     .png()
     .toFile(tempPng64);
 
-  await sharp(sourceSvg)
+  await sharp(sourcePng)
     .resize(48, 48)
     .png()
     .toFile(tempPng48);
 
-  await sharp(sourceSvg)
+  await sharp(sourcePng)
     .resize(32, 32)
     .png()
     .toFile(tempPng32);
 
-  await sharp(sourceSvg)
+  await sharp(sourcePng)
     .resize(16, 16)
     .png()
     .toFile(tempPng16);

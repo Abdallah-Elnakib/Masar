@@ -1,0 +1,172 @@
+.chat-evaluation-workspace .chat-evaluation-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.65fr) minmax(280px, .85fr);
+  align-items: start;
+  gap: 14px;
+}
+
+.chat-evaluation-runner .chat-evaluation-form {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.chat-evaluation-runner .quality-runner-section {
+  min-width: 0;
+  margin: 0;
+}
+
+.chat-evaluation-runner .chat-evaluation-details-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.chat-evaluation-runner .chat-evaluation-details-grid .quality-workflow-field:first-child {
+  grid-column: 1 / -1;
+}
+
+.chat-evaluation-workspace .chat-evaluation-form-warning,
+.chat-evaluation-workspace .quality-workflow-error,
+.chat-evaluation-workspace .chat-evaluation-notice,
+.chat-evaluation-runner .chat-evaluation-form-warning,
+.chat-evaluation-runner .quality-workflow-error,
+.chat-evaluation-runner .chat-evaluation-notice {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 12px 14px;
+  border: 1px solid var(--qe-border);
+  border-radius: 12px;
+  font-size: 12px;
+}
+
+.chat-evaluation-workspace .chat-evaluation-form-warning,
+.chat-evaluation-workspace .quality-workflow-error,
+.chat-evaluation-runner .chat-evaluation-form-warning,
+.chat-evaluation-runner .quality-workflow-error {
+  border-color: rgba(195, 91, 73, .2);
+  background: rgba(255, 242, 238, .8);
+  color: #963b31;
+}
+
+.chat-evaluation-workspace .chat-evaluation-notice {
+  border-color: rgba(69, 130, 82, .2);
+  background: rgba(237, 248, 239, .8);
+  color: #28643a;
+}
+
+.chat-evaluation-workspace .chat-evaluation-day-off {
+  padding: 6px 10px;
+  border: 1px solid rgba(176, 130, 48, .2);
+  border-radius: 999px;
+  background: rgba(255, 247, 226, .8);
+  color: #805c16;
+  font-size: 10px;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+.chat-evaluation-workspace .chat-evaluation-history {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.chat-evaluation-workspace .chat-evaluation-history-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.chat-evaluation-workspace .chat-evaluation-history .quality-call-slot {
+  min-width: 0;
+  padding: 11px;
+}
+
+.chat-evaluation-workspace .chat-evaluation-history .quality-call-slot-content > div:first-child {
+  justify-content: space-between;
+}
+
+.chat-evaluation-workspace .chat-evaluation-history .quality-slot-feedback {
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+
+.chat-evaluation-workspace .quality-empty-state.compact {
+  min-height: 120px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 18px;
+  text-align: center;
+}
+
+.chat-evaluation-workspace .quality-empty-state.compact p {
+  margin: 0;
+  color: var(--qe-muted);
+  font-size: 11px;
+}
+
+.chat-evaluation-workspace .chat-evaluation-readonly {
+  margin: 0 auto 0 0;
+  color: var(--qe-muted);
+  font-size: 11px;
+}
+
+@media (max-width: 900px) {
+  .chat-evaluation-workspace .chat-evaluation-layout {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 650px) {
+  .chat-evaluation-runner .chat-evaluation-details-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .chat-evaluation-runner .chat-evaluation-details-grid .quality-workflow-field:first-child {
+    grid-column: auto;
+  }
+}
+
+body[data-theme="dark"] .chat-evaluation-workspace .chat-evaluation-form-warning,
+body[data-theme="dark"] .chat-evaluation-workspace .quality-workflow-error,
+body[data-theme="dark"] .chat-evaluation-runner .chat-evaluation-form-warning,
+body[data-theme="dark"] .chat-evaluation-runner .quality-workflow-error {
+  border-color: rgba(218, 121, 102, .26);
+  background: rgba(86, 38, 34, .35);
+  color: #f0b3a6;
+}
+
+body[data-theme="dark"] .chat-evaluation-workspace .chat-evaluation-notice,
+body[data-theme="dark"] .chat-evaluation-runner .chat-evaluation-notice {
+  border-color: rgba(111, 177, 123, .24);
+  background: rgba(30, 75, 43, .32);
+  color: #b7dfbd;
+}
+
+body[data-theme="dark"] .chat-evaluation-workspace .chat-evaluation-day-off {
+  border-color: rgba(191, 157, 83, .25);
+  background: rgba(83, 64, 28, .34);
+  color: #e8cf93;
+}
+
+.chat-evaluation-employee-progress {
+  height: 6px;
+  margin: 10px 0 2px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--qe-border);
+}
+
+.chat-evaluation-employee-progress span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--qe-accent);
+  transition: width .25s ease;
+}

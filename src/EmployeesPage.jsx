@@ -20,6 +20,7 @@ import {
   Users,
   X,
 } from "lucide-react";
+import "./employees-liquid.css";
 
 function todayValue() {
   const date = new Date();
@@ -115,12 +116,8 @@ function EmployeeField({ label, name, value, onChange, optional, toggleOptional,
   </div>;
 }
 
-export function EmployeeEditor({ employee, teams, loading, error, onCancel, onSave }) {
+export function EmployeeEditor({ employee, teams, loading, error, onCancel, onSave, backLabel = "Back to employees" }) {
   const [draft, setDraft] = useState(() => prepareEmployee(employee || emptyEmployee()));
-  const selectedTeam = teams.find((team) => team.id === draft.teamId);
-  const employeeLevel = draft.employeeType === "Senior" ? "senior" : "agent";
-  const teamSales = selectedTeam?.performance?.[employeeLevel] || {};
-  const teamTalking = selectedTeam?.kpis?.[employeeLevel]?.talkingTimeHours;
 
   function updateField(key, value) {
     setDraft((current) => ({ ...current, [key]: value }));
@@ -130,36 +127,9 @@ export function EmployeeEditor({ employee, teams, loading, error, onCancel, onSa
     setDraft((current) => ({ ...current, optionalFields: { ...current.optionalFields, [key]: value } }));
   }
 
-  function updatePerformanceTarget(key, value) {
-    setDraft((current) => ({ ...current, performanceTargets: { ...current.performanceTargets, [key]: value } }));
-  }
-
-  function updateSalesZone(zone, bound, value) {
-    setDraft((current) => ({
-      ...current,
-      performanceTargets: {
-        ...current.performanceTargets,
-        sales: {
-          ...current.performanceTargets.sales,
-          [zone]: { ...current.performanceTargets.sales[zone], [bound]: value },
-        },
-      },
-    }));
-  }
-
-  function updateSalesZoneFlag(key, value) {
-    setDraft((current) => ({
-      ...current,
-      performanceTargets: {
-        ...current.performanceTargets,
-        sales: { ...current.performanceTargets.sales, [key]: value },
-      },
-    }));
-  }
-
   return <form className="employee-editor" onSubmit={(event) => { event.preventDefault(); onSave(draft); }}>
     <div className="employee-editor-heading">
-      <button className="employee-back-button" type="button" onClick={onCancel}><ArrowLeft size={17} /> Back to employees</button>
+      <button className="employee-back-button" type="button" onClick={onCancel}><ArrowLeft size={17} /> {backLabel}</button>
       <div className="employee-editor-title"><span className="employee-title-icon"><UserPlus size={21} /></span><div><span className="employee-eyebrow">EMPLOYEE SETUP</span><h2>{employee ? "Edit employee" : "Add a new employee"}</h2><p>Set up the employee profile, contact details and team assignment.</p></div></div>
     </div>
     {error && <div className="employee-error" role="alert"><CircleAlert size={17} />{error}</div>}
@@ -181,39 +151,6 @@ export function EmployeeEditor({ employee, teams, loading, error, onCancel, onSa
         <EmployeeField label="Awfar code" name="employee-awfar" value={draft.awfarCode} onChange={(event) => updateField("awfarCode", event.target.value)} required max={64} placeholder="Enter Awfar code" optional={draft.optionalFields.awfarCode} toggleOptional={(value) => updateOptionalField("awfarCode", value)} />
         <EmployeeField label="Awfar User" name="employee-awfar-user" value={draft.awfarUser} onChange={(event) => updateField("awfarUser", event.target.value)} required max={120} placeholder="Enter Awfar user" optional={draft.optionalFields.awfarUser} toggleOptional={(value) => updateOptionalField("awfarUser", value)} />
         <EmployeeField label="Email address" name="employee-email" type="email" value={draft.email} onChange={(event) => updateField("email", event.target.value)} required max={254} placeholder="employee@company.com" optional={draft.optionalFields.email} toggleOptional={(value) => updateOptionalField("email", value)} />
-      </div>
-    </section>
-
-    <section className="employee-form-section employee-targets-section">
-      <header className="employee-section-heading"><span className="employee-section-number">03</span><div><span className="employee-eyebrow">INDIVIDUAL TARGETS</span><h3>Sales & talking time</h3><p>Use this employee's team targets or set individual sales zones and a talking-time target.</p></div></header>
-      <div className="employee-target-group">
-        <label className="employee-field"><span>Sales targets</span><select className="employee-input" value={draft.performanceTargets.salesMode} onChange={(event) => updatePerformanceTarget("salesMode", event.target.value)}><option value="team">Use team sales targets</option><option value="custom">Set custom employee targets</option></select></label>
-        {draft.performanceTargets.salesMode === "team"
-          ? <p className="employee-target-hint">{selectedTeam?.performance?.enabled
-            ? `Using ${selectedTeam.name} ${draft.employeeType.toLowerCase()} sales zones: Red ${teamSales.red?.from ?? "—"}–${teamSales.red?.to ?? "—"}, Yellow ${teamSales.yellow?.from ?? "—"}–${teamSales.yellow?.to ?? "—"}, Green ${teamSales.green?.from ?? "—"}+.`
-            : "The selected team has sales targets disabled. Choose custom targets to enable sales zones for this employee."}</p>
-          : <div className="employee-target-zone-grid">
-            {[
-              ["red", "Red zone", ["from", "to"]],
-              ["yellow", "Yellow zone", ["from", "to"]],
-              ["green", "Green zone", ["from"]],
-            ].map(([zone, label, bounds]) => <div className="employee-target-zone" key={zone}>
-              <strong>{label}</strong>
-              {bounds.map((bound) => <label className="employee-field" key={bound}><span>{bound === "from" ? (zone === "green" ? "Minimum sales" : "From") : "To"} <b>*</b></span><input className="employee-input" type="number" min="0" step="any" value={draft.performanceTargets.sales[zone][bound] ?? ""} onChange={(event) => updateSalesZone(zone, bound, event.target.value)} required /></label>)}
-            </div>)}
-            <p className="employee-target-hint">Ranges must be ordered without overlap: Red, then Yellow, then Green.</p>
-            <label className="employee-target-check"><input type="checkbox" checked={draft.performanceTargets.sales.redZoneOverride} onChange={(event) => updateSalesZoneFlag("redZoneOverride", event.target.checked)} /><span>Calculate KPI normally in the Red zone</span></label>
-            <label className="employee-target-check"><input type="checkbox" checked={draft.performanceTargets.sales.greenZoneOverride} onChange={(event) => updateSalesZoneFlag("greenZoneOverride", event.target.checked)} /><span>Calculate KPI normally in the Green zone</span></label>
-          </div>}
-      </div>
-
-      <div className="employee-target-group">
-        <label className="employee-field"><span>Talking-time target</span><select className="employee-input" value={draft.performanceTargets.talkingTimeMode} onChange={(event) => updatePerformanceTarget("talkingTimeMode", event.target.value)}><option value="team">Use team talking-time target</option><option value="custom">Set custom employee target</option></select></label>
-        {draft.performanceTargets.talkingTimeMode === "team"
-          ? <p className="employee-target-hint">{teamTalking?.enabled
-            ? `Using ${selectedTeam?.name || "team"} ${draft.employeeType.toLowerCase()} target: ${teamTalking.target} hours per month.`
-            : "No talking-time target is enabled for this employee's level in the selected team."}</p>
-          : <label className="employee-field employee-target-hours"><span>Monthly target (hours) <b>*</b></span><input className="employee-input" type="number" min="0.01" step="any" value={draft.performanceTargets.talkingTimeHours ?? ""} onChange={(event) => updatePerformanceTarget("talkingTimeHours", event.target.value)} required /><small className="employee-field-hint">The talking-time KPI weight, if enabled, remains inherited from the team.</small></label>}
       </div>
     </section>
 
@@ -243,7 +180,7 @@ export function EmploymentDateDialog({ action, employee, loading, error, onCance
 
 
 
-export default function EmployeesPage({ canManage = true, user }) {
+export default function EmployeesPage({ canManage = true, user, initialEmployeeId, onInitialEmployeeConsumed }) {
   const [employees, setEmployees] = useState([]);
   const [teams, setTeams] = useState([]);
   const [view, setView] = useState("current");
@@ -285,6 +222,19 @@ export default function EmployeesPage({ canManage = true, user }) {
   }, []);
 
   useEffect(() => { void loadData(); }, [loadData]);
+
+  useEffect(() => {
+    if (!initialEmployeeId || loading) return;
+    const employee = employees.find((item) => String(item.id) === String(initialEmployeeId));
+    if (employee) {
+      setView(employee.employmentStatus === "Resigned" ? "archive" : "current");
+      setQuery(employee.fullName || "");
+      setTeamFilter(employee.teamId ? String(employee.teamId) : "all");
+    } else {
+      setError("The selected employee could not be found.");
+    }
+    onInitialEmployeeConsumed?.();
+  }, [employees, initialEmployeeId, loading, onInitialEmployeeConsumed]);
 
   const currentEmployees = employees.filter((employee) => employee.employmentStatus !== "Resigned");
   const archivedEmployees = employees.filter((employee) => employee.employmentStatus === "Resigned");

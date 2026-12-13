@@ -1,0 +1,52 @@
+.qdt-holiday-form {
+  display: flex;
+  align-items: flex-end;
+  gap: 10px;
+  margin-top: 16px;
+}
+
+.qdt-holiday-form .settings-field {
+  flex: 0 1 260px;
+  margin: 0;
+}
+
+.qdt-holiday-form .settings-primary-button {
+  min-height: 38px;
+}
+
+.qdt-holiday-list {
+  display: grid;
+  gap: 7px;
+  max-width: 430px;
+  margin: 13px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.qdt-holiday-list li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 10px;
+  border: 1px solid var(--theme-color-e2e9e4ff, #e2e9e4);
+  border-radius: 8px;
+  color: var(--theme-color-35463cff, #35463c);
+  font-size: 11px;
+}
+
+.qdt-holiday-list .settings-secondary-button {
+  min-height: 30px;
+  padding: 0 10px;
+}
+
+@media (max-width: 600px) {
+  .qdt-holiday-form {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .qdt-holiday-form .settings-field {
+    flex-basis: auto;
+  }
+}

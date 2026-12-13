@@ -22,7 +22,7 @@ function dateFor(month, day) {
 }
 
 function initials(name) {
-  return name.split(/\s+/).slice(0, 2).map((part) => part[0]).join("").toUpperCase();
+  return (name || "").split(/\s+/).slice(0, 2).map((part) => part[0]).join("").toUpperCase();
 }
 
 function entryValue(employee, day) {

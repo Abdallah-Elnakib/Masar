@@ -17,6 +17,22 @@ if "%GITHUB_TOKEN%"=="" (
     exit /b 1
 )
 
+where vercel >nul 2>nul
+if %errorlevel% neq 0 (
+    echo Vercel CLI is not installed. Installing...
+    npm install -g vercel
+)
+
+REM Capture the release notes before building so they are included in the updater metadata
+echo.
+echo Enter the new features, fixes, and improvements for this release.
+call node scripts\prompt-release-notes.cjs %NEW_VERSION%
+if %errorlevel% neq 0 (
+    echo Release notes are required.
+    pause
+    exit /b 1
+)
+
 REM Update version in package.json using Node.js
 echo.
 echo Step 1: Updating version in package.json...
@@ -46,21 +62,21 @@ if %errorlevel% neq 0 (
 REM Commit and push to GitHub
 echo.
 echo Step 4: Committing and pushing to GitHub...
-git add package.json
+git add package.json release-notes.md
 git commit -m "Bump version to %NEW_VERSION%"
 git push
 
 REM Create GitHub release and upload files
 echo.
 echo Step 5: Creating GitHub release and uploading files...
-"C:\Program Files\GitHub CLI\gh.exe" release create v%NEW_VERSION% --notes "Release version %NEW_VERSION%"
-"C:\Program Files\GitHub CLI\gh.exe" release upload v%NEW_VERSION% "release\Northstar Quality Operations Setup %NEW_VERSION%.exe" --clobber
+"C:\Program Files\GitHub CLI\gh.exe" release create v%NEW_VERSION% --notes-file "release-notes.md"
+"C:\Program Files\GitHub CLI\gh.exe" release upload v%NEW_VERSION% "release\Northstar-Quality-Operations-Setup-%NEW_VERSION%.exe" --clobber
 
 REM Update latest.yml with FULL URL
 echo.
 echo Step 5.5: Updating latest.yml with FULL URL...
 if not exist updates mkdir updates
-node -e "const fs = require('fs'); const yml = fs.readFileSync('release/latest.yml', 'utf8'); const updated = yml.replace(/url: Northstar Quality Operations Setup ([0-9.]+).exe/g, 'url: https://github.com/Abdallah-Elnakib/Masar/releases/download/v%NEW_VERSION%/Northstar Quality Operations Setup %NEW_VERSION%.exe').replace(/path: Northstar Quality Operations Setup ([0-9.]+).exe/g, 'path: Northstar Quality Operations Setup %NEW_VERSION%.exe'); fs.writeFileSync('updates/latest.yml', updated);"
+node -e "const fs = require('fs'); const yml = fs.readFileSync('release/latest.yml', 'utf8'); const updated = yml.replace(/^url: .*$/m, 'url: Northstar-Quality-Operations-Setup-%NEW_VERSION%.exe'); fs.writeFileSync('updates/latest.yml', updated);"
 
 "C:\Program Files\GitHub CLI\gh.exe" release upload v%NEW_VERSION% "updates/latest.yml" --clobber
 

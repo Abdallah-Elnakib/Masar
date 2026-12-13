@@ -1,8 +1,9 @@
-version: 2.6.0
+version: 6.3.3
 files:
-  - url: Northstar-Quality-Operations-Setup-2.6.0.exe
-    sha512: ErvWuUfIe8zxgDjgjGKZHNS9yV0RMZX2lLIOEd35gevACb/h7e9VGBGZ+8nPCp3HXvt8cL8QwE0Q94+mmquq8w==
-    size: 118043148
-path: Northstar-Quality-Operations-Setup-2.6.0.exe
-sha512: ErvWuUfIe8zxgDjgjGKZHNS9yV0RMZX2lLIOEd35gevACb/h7e9VGBGZ+8nPCp3HXvt8cL8QwE0Q94+mmquq8w==
-releaseDate: '2026-10-22T12:59:17.213Z'
+  - url: Northstar-Quality-Operations-Setup-6.3.3.exe
+    sha512: g3I7FI1ocag+foXYNqpZ6JmWeAYVLKN8y2VhW7/v+PEJrzc76lQ8WAHq4blGbxJlKi7UAGurwfvgXAos4qRTIA==
+    size: 118469930
+path: Northstar-Quality-Operations-Setup-6.3.3.exe
+sha512: g3I7FI1ocag+foXYNqpZ6JmWeAYVLKN8y2VhW7/v+PEJrzc76lQ8WAHq4blGbxJlKi7UAGurwfvgXAos4qRTIA==
+releaseNotes: "# Release v6.3.3\r\n\r\n- Added the Daily Quality Task email report with per-employee progress, task details, exclusions, and coaching activity.\r\n- Added Admin settings for managing report recipients. The report is scheduled daily at 11:00 AM Cairo time once recipients are configured.\r\n- Includes the current workspace updates to Quality tasks, Chat Evaluation, call tracking, dashboards, team tools, and interface refinements.\r\n"
+releaseDate: '2026-12-13T12:14:43.782Z'

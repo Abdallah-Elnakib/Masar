@@ -159,7 +159,7 @@ function EmployeeRow({ employee, target, saving, deleting, message, onSave, sele
       </td>
       <td data-label="Employee">
         <div className="talking-employee">
-          <span>{employee.fullName.split(/\s+/).slice(0, 2).map((part) => part[0]).join("").toUpperCase()}</span>
+          <span>{(employee.fullName || "").split(/\s+/).slice(0, 2).map((part) => part[0]).join("").toUpperCase()}</span>
           <div>
             <strong>{employee.fullName}</strong>
             <small>{employee.employeeType}</small>
@@ -720,7 +720,7 @@ export default function TalkingTimePage({ canEdit = true, user }) {
           {searchResults.map(({ team, employee }) => {
             const weight = earnedWeight(employee, employeeTarget(employee, team));
             return <article className="talking-search-result" key={`${team.id}-${employee.id}`}>
-              <div className="talking-search-employee"><span>{employee.fullName.split(/\s+/).slice(0, 2).map((part) => part[0]).join("").toUpperCase()}</span><div><strong>{employee.fullName}</strong><small>{employee.employeeType} · {team.name}</small></div></div>
+              <div className="talking-search-employee"><span>{(employee.fullName || "").split(/\s+/).slice(0, 2).map((part) => part[0]).join("").toUpperCase()}</span><div><strong>{employee.fullName}</strong><small>{employee.employeeType} · {team.name}</small></div></div>
               <div><small>3CX / Awfar</small><strong>{employee.code3cx || "—"} / {employee.awfarCode || "—"}</strong></div>
               <div><small>Month Total</small><strong>{formatTime(employee.monthTotalSeconds)}</strong></div>
               <div><small>Weight (%)</small><strong>{weight === null ? "No target" : `${weight.toLocaleString("en-US", { maximumFractionDigits: 2 })}%`}</strong></div>

@@ -5,28 +5,21 @@ import {
   ArrowRight,
   BarChart3,
   CalendarDays,
-  Check,
   CircleAlert,
+  Clock3,
   Pencil,
   Plus,
   Save,
   Search,
   ShieldCheck,
-  Target,
   Trash2,
   UserRound,
   Users,
   X,
 } from "lucide-react";
 
-const KPI_DEFINITIONS = [
-  { key: "evaluatedCalls", label: "Evaluated calls" },
-  { key: "talkingTimeHours", label: "Talking time hours" },
-  { key: "dailyCalls", label: "Daily calls" },
-];
-
-function createMetric(custom = false) {
-  return { enabled: true, ...(custom ? {} : { target: "" }), weight: "" };
+function createMetric() {
+  return { enabled: false, target: "", weight: "" };
 }
 
 function createKpiGroup() {
@@ -78,77 +71,10 @@ function prepareTeam(team) {
   };
 }
 
-function metricWeightTotal(group) {
-  return [group.evaluatedCalls, group.talkingTimeHours, group.dailyCalls, ...(group.custom || [])]
-    .reduce((total, metric) => total + (metric.enabled ? Number(metric.weight) || 0 : 0), 0);
-}
-
 function formatDate(value) {
   if (!value) return "—";
   const date = new Date(value);
   return Number.isNaN(date.getTime()) ? "—" : date.toLocaleDateString("en-US", { year: "numeric", month: "short", day: "numeric" });
-}
-
-function MetricToggleRow({ metric, label, onChange, onRemove, custom = false }) {
-  return <div className={`team-kpi-row ${metric.enabled ? "" : "is-disabled"}`}>
-    {custom ? <div className="custom-kpi-name">
-      <input className="team-text-input" value={metric.name} onChange={(event) => onChange({ name: event.target.value })} aria-label="Additional KPI name" placeholder="KPI name" required />
-      <button className="team-icon-button destructive" type="button" onClick={onRemove} title="Remove KPI" aria-label="Remove KPI"><X size={15} /></button>
-    </div> : null}
-    <label className="team-kpi-toggle">
-      <input type="checkbox" checked={metric.enabled} onChange={(event) => onChange({ enabled: event.target.checked })} />
-      <span className="team-checkbox"><Check size={12} /></span>
-      <span>{label}</span>
-    </label>
-    {!custom && <label className="team-small-field"><span>Target</span><input className="team-text-input" type="number" min="0.01" step="any" value={metric.target ?? ""} onChange={(event) => onChange({ target: event.target.value })} disabled={!metric.enabled} required={metric.enabled} placeholder="0" /></label>}
-    <label className="team-small-field"><span>Weight (%)</span><span className="team-number-suffix"><input className="team-text-input" type="number" min="0.01" max="100" step="0.01" value={metric.weight ?? ""} onChange={(event) => onChange({ weight: event.target.value })} disabled={!metric.enabled} required={metric.enabled} placeholder="0" /><b>%</b></span></label>
-  </div>;
-}
-
-function KpiGroup({ level, group, onChange }) {
-  const total = metricWeightTotal(group);
-
-  function updateBuiltin(key, patch) {
-    onChange({ ...group, [key]: { ...group[key], ...patch } });
-  }
-
-  function updateCustom(id, patch) {
-    onChange({ ...group, custom: group.custom.map((item) => item.id === id ? { ...item, ...patch } : item) });
-  }
-
-  return <section className="team-kpi-group">
-    <header className="team-kpi-heading"><div><span className="team-section-kicker">{level}</span><h3>{level} KPI targets</h3></div><span className={`team-weight-total ${total > 100 ? "over-limit" : ""}`}>{total.toFixed(2).replace(/\.00$/, "")}% <small>allocated</small></span></header>
-    <div className="team-weight-track"><i className={total > 100 ? "over-limit" : ""} style={{ width: `${Math.min(total, 100)}%` }} /></div>
-    {KPI_DEFINITIONS.map(({ key, label }) => <MetricToggleRow key={key} metric={group[key]} label={label} onChange={(patch) => updateBuiltin(key, patch)} />)}
-    {group.custom.map((metric) => <MetricToggleRow key={metric.id} metric={metric} label="Additional KPI" custom onChange={(patch) => updateCustom(metric.id, patch)} onRemove={() => onChange({ ...group, custom: group.custom.filter((item) => item.id !== metric.id) })} />)}
-    {total > 100 && <p className="team-inline-error"><CircleAlert size={14} /> Total {level.toLowerCase()} KPI weight cannot exceed 100%.</p>}
-    <button className="team-add-kpi" type="button" onClick={() => onChange({ ...group, custom: [...group.custom, { id: crypto.randomUUID(), name: "", ...createMetric(true) }] })}><Plus size={15} /> Add KPI</button>
-  </section>;
-}
-
-function SalesRange({ title, value, fields, onChange, disabled }) {
-  const zone = title.toLowerCase().split(" ")[0];
-  return <div className="team-sales-range">
-    <span className={`sales-zone-name ${zone}`}>{title}<i /></span>
-    {fields.map((field) => <label className="team-small-field" key={field.key}><span>{field.label}</span><input className="team-text-input" type="number" min="0" step="any" value={value[field.key] ?? ""} onChange={(event) => onChange({ ...value, [field.key]: event.target.value })} disabled={disabled} required={!disabled} placeholder="0" /></label>)}
-  </div>;
-}
-
-function SalesProfile({ level, profile, onChange, disabled }) {
-  return <section className={`team-sales-profile ${disabled ? "is-disabled" : ""}`}>
-    <header><span className="team-section-kicker">{level}</span><h3>{level} sales zones</h3></header>
-    <SalesRange title="Red zone" value={profile.red} fields={[{ key: "from", label: "From" }, { key: "to", label: "To" }]} onChange={(red) => onChange({ ...profile, red })} disabled={disabled} />
-    <label className="team-zone-override">
-      <input type="checkbox" checked={profile.redZoneOverride || false} onChange={(event) => onChange({ ...profile, redZoneOverride: event.target.checked })} disabled={disabled} />
-      <span>Calculate KPI normally instead of 0%</span>
-    </label>
-    <SalesRange title="Yellow zone" value={profile.yellow} fields={[{ key: "from", label: "From" }, { key: "to", label: "To" }]} onChange={(yellow) => onChange({ ...profile, yellow })} disabled={disabled} />
-    <SalesRange title="Green zone" value={profile.green} fields={[{ key: "from", label: "From" }]} onChange={(green) => onChange({ ...profile, green })} disabled={disabled} />
-    <label className="team-zone-override">
-      <input type="checkbox" checked={profile.greenZoneOverride || false} onChange={(event) => onChange({ ...profile, greenZoneOverride: event.target.checked })} disabled={disabled} />
-      <span>Calculate KPI normally instead of 100%</span>
-    </label>
-  </section>;
 }
 
 function TeamEditor({ team, qualityAccounts, loading, error, onCancel, onSave }) {
@@ -162,18 +88,10 @@ function TeamEditor({ team, qualityAccounts, loading, error, onCancel, onSave })
     setDraft((current) => ({ ...current, teamLeader: { ...current.teamLeader, [key]: value } }));
   }
 
-  function updateKpis(level, value) {
-    setDraft((current) => ({ ...current, kpis: { ...current.kpis, [level]: value } }));
-  }
-
-  function updatePerformance(level, value) {
-    setDraft((current) => ({ ...current, performance: { ...current.performance, [level]: value } }));
-  }
-
   return <form className="team-editor" onSubmit={(event) => { event.preventDefault(); onSave(draft); }}>
     <div className="team-editor-heading">
       <button className="team-back-button" type="button" onClick={onCancel}><ArrowLeft size={16} /> Back to teams</button>
-      <div className="team-editor-title"><span className="team-editor-icon"><Users size={20} /></span><div><span className="team-section-kicker">TEAM SETUP</span><h2>{team ? "Edit team" : "Create a new team"}</h2><p>Set up ownership, operating targets and sales thresholds.</p></div></div>
+      <div className="team-editor-title"><span className="team-editor-icon"><Users size={20} /></span><div><span className="team-section-kicker">TEAM SETUP</span><h2>{team ? "Edit team" : "Create a new team"}</h2><p>Set up ownership and quality assignment. Configure targets in Settings.</p></div></div>
     </div>
     {error && <div className="team-form-error" role="alert"><CircleAlert size={16} />{error}</div>}
 
@@ -184,22 +102,6 @@ function TeamEditor({ team, qualityAccounts, loading, error, onCancel, onSave })
         <label className="team-field"><span>Team leader name <b>*</b></span><input className="team-text-input" value={draft.teamLeader.name} onChange={(event) => updateLeader("name", event.target.value)} maxLength={120} required placeholder="Full name" /></label>
         <label className="team-field"><span>Team leader email <b>*</b></span><input className="team-text-input" type="email" value={draft.teamLeader.email} onChange={(event) => updateLeader("email", event.target.value)} maxLength={254} required placeholder="leader@company.com" /></label>
         <label className="team-field"><span>Assigned Quality account</span><select className="team-text-input" value={draft.qualityOwnerId} onChange={(event) => updateField("qualityOwnerId", event.target.value)}><option value="">No assignment</option>{qualityAccounts.map((account) => <option key={account.id} value={account.id}>{account.name}{account.email ? ` · ${account.email}` : ""}</option>)}</select>{qualityAccounts.length === 0 && <small className="team-field-hint">No active Quality accounts available yet.</small>}</label>
-      </div>
-    </section>
-
-    <section className="team-form-section">
-      <header className="team-section-heading"><span className="team-section-number">02</span><div><span className="team-section-kicker">KPIS & TARGETS</span><h3>Operating standards</h3><p>Define separate requirements for Agents and Seniors. Each group's active weights may total up to 100%.</p></div></header>
-      <div className="team-kpi-grid">
-        <KpiGroup level="agent" group={draft.kpis.agent} onChange={(value) => updateKpis("agent", value)} />
-        <KpiGroup level="senior" group={draft.kpis.senior} onChange={(value) => updateKpis("senior", value)} />
-      </div>
-    </section>
-
-    <section className="team-form-section sales-form-section">
-      <header className="team-section-heading"><span className="team-section-number">03</span><div><span className="team-section-kicker">PERFORMANCE</span><h3>Sales targets</h3><p>Set red, yellow and green sales ranges separately for Agents and Seniors.</p></div><label className="team-switch-label"><input type="checkbox" checked={draft.performance.enabled} onChange={(event) => updateField("performance", { ...draft.performance, enabled: event.target.checked })} /><span className="team-switch" /><span>{draft.performance.enabled ? "Enabled" : "Not a sales team"}</span></label></header>
-      <div className={`team-sales-grid ${draft.performance.enabled ? "" : "is-disabled"}`}>
-        <SalesProfile level="agent" profile={draft.performance.agent} onChange={(value) => updatePerformance("agent", value)} disabled={!draft.performance.enabled} />
-        <SalesProfile level="senior" profile={draft.performance.senior} onChange={(value) => updatePerformance("senior", value)} disabled={!draft.performance.enabled} />
       </div>
     </section>
 
@@ -215,11 +117,16 @@ export default function TeamsPage({ canManage = true, user }) {
   const [query, setQuery] = useState("");
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const [savingMinimumTalkTimes, setSavingMinimumTalkTimes] = useState(false);
   const [busyTeam, setBusyTeam] = useState("");
   const [error, setError] = useState("");
+  const [minimumTalkTimeDialogOpen, setMinimumTalkTimeDialogOpen] = useState(false);
+  const [minimumTalkTimeDraft, setMinimumTalkTimeDraft] = useState({});
+  const [minimumTalkTimeError, setMinimumTalkTimeError] = useState("");
   
   // Manager cannot manage teams
   const canManageTeams = canManage && user?.role !== "Manager";
+  const canManageEvaluationThreshold = user?.role === "Admin";
 
   const loadData = useCallback(async () => {
     setLoading(true);
@@ -262,6 +169,55 @@ export default function TeamsPage({ canManage = true, user }) {
     setEditingTeam(team);
     setError("");
     setMode("form");
+  }
+
+  function openMinimumTalkTimeDialog() {
+    setMinimumTalkTimeDraft(Object.fromEntries(teams.map((team) => [
+      team.id,
+      {
+        evaluation: String(Number(team.minimumEvaluatableTalkTimeSeconds || 0) / 60),
+        listening: String(Number(team.minimumListeningTalkTimeSeconds || 0) / 60),
+      },
+    ])));
+    setMinimumTalkTimeError("");
+    setMinimumTalkTimeDialogOpen(true);
+  }
+
+  async function saveMinimumTalkTimes() {
+    const hasInvalidValue = teams.some((team) => {
+      const values = minimumTalkTimeDraft[team.id] || {};
+      return ["evaluation", "listening"].some((key) => {
+        const value = String(values[key] ?? "").trim();
+        const minutes = Number(value);
+        return !value || !Number.isSafeInteger(minutes) || minutes < 0;
+      });
+    });
+    if (hasInvalidValue) {
+      setMinimumTalkTimeError("Enter a non-negative whole number of minutes for every team.");
+      return;
+    }
+
+    const updates = teams.map((team) => ({
+      teamId: team.id,
+      minimumEvaluatableTalkTimeMinutes: Number(minimumTalkTimeDraft[team.id].evaluation),
+      minimumListeningTalkTimeMinutes: Number(minimumTalkTimeDraft[team.id].listening),
+    }));
+
+    setSavingMinimumTalkTimes(true);
+    setMinimumTalkTimeError("");
+    try {
+      const result = await window.qaDesk.teams.saveMinimumTalkTimes(updates);
+      if (!result.ok) {
+        setMinimumTalkTimeError(result.message || "Minimum talk times could not be saved.");
+        return;
+      }
+      setMinimumTalkTimeDialogOpen(false);
+      await loadData();
+    } catch (saveError) {
+      setMinimumTalkTimeError(saveError.message || "Minimum talk times could not be saved.");
+    } finally {
+      setSavingMinimumTalkTimes(false);
+    }
   }
 
   async function saveTeam(draft) {
@@ -322,7 +278,7 @@ export default function TeamsPage({ canManage = true, user }) {
     </section>
 
     <section className="team-list-panel">
-      <header className="team-list-toolbar"><div><span className="team-section-kicker">WORKSPACE DIRECTORY</span><h2>Teams <span>{teams.length}</span></h2></div><div className="team-list-actions"><label className="team-search"><Search size={16} /><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search teams..." aria-label="Search teams" /></label>{canManageTeams && <button className="team-create-button" type="button" onClick={openCreate}><Plus size={16} /> Add team</button>}</div></header>
+      <header className="team-list-toolbar"><div><span className="team-section-kicker">WORKSPACE DIRECTORY</span><h2>Teams <span>{teams.length}</span></h2></div><div className="team-list-actions"><label className="team-search"><Search size={16} /><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search teams..." aria-label="Search teams" /></label>{canManageEvaluationThreshold && <button className="team-create-button team-minimum-talk-time-button" type="button" onClick={openMinimumTalkTimeDialog} disabled={teams.length === 0}><Clock3 size={16} /> Call duration limits</button>}{canManageTeams && <button className="team-create-button" type="button" onClick={openCreate}><Plus size={16} /> Add team</button>}</div></header>
       {error && <div className="team-list-error" role="alert"><CircleAlert size={15} />{error}<button type="button" onClick={() => setError("")} aria-label="Dismiss"><X size={15} /></button></div>}
       {loading ? <div className="team-loading"><span className="team-spinner" /> Loading teams...</div> : teams.length === 0 ? <div className="teams-empty-state"><span className="teams-empty-icon"><Users size={23} /></span><h3>No teams yet</h3><p>{canManageTeams ? "Create the first team to define its leadership, quality ownership and targets." : "There are no teams to display."}</p>{canManageTeams && <button className="team-create-button" type="button" onClick={openCreate}><Plus size={16} /> Add your first team</button>}</div> : filteredTeams.length === 0 ? <div className="teams-empty-state compact"><Search size={21} /><p>No teams match this search.</p></div> : <>
         <div className="team-table-scroll"><table className="teams-table"><thead><tr><th>TEAM</th><th>TEAM LEADER</th><th>QUALITY OWNER</th><th>EMPLOYEES</th><th>STATUS</th><th>CREATED</th><th aria-label="Actions" /></tr></thead><tbody>{filteredTeams.map((team) => <tr key={team.id}>
@@ -337,5 +293,29 @@ export default function TeamsPage({ canManage = true, user }) {
         <footer className="team-table-footer"><span>Showing {filteredTeams.length} of {teams.length} teams</span><span>Activity is based on current employee assignments</span></footer>
       </>}
     </section>
+    {minimumTalkTimeDialogOpen && <div className="team-minimum-talk-time-backdrop">
+      <section className="team-minimum-talk-time-dialog" role="dialog" aria-modal="true" aria-labelledby="team-minimum-talk-time-title">
+        <header className="team-minimum-talk-time-heading">
+          <div><span className="team-section-kicker">QUALITY CALL THRESHOLDS</span><h2 id="team-minimum-talk-time-title">Minimum call duration by team</h2><p>Set separate minimum talking times for call evaluations and daily listening. Ringing time is not included.</p></div>
+          <button className="team-icon-button" type="button" onClick={() => setMinimumTalkTimeDialogOpen(false)} disabled={savingMinimumTalkTimes} aria-label="Close minimum talk time settings"><X size={17} /></button>
+        </header>
+        {minimumTalkTimeError && <div className="team-list-error team-minimum-talk-time-error" role="alert"><CircleAlert size={15} />{minimumTalkTimeError}</div>}
+        <div className="team-minimum-talk-time-table-scroll">
+          <table className="teams-table team-minimum-talk-time-table">
+            <thead><tr><th>TEAM</th><th>EVALUATION MINIMUM (MINUTES)</th><th>DAILY LISTENING MINIMUM (MINUTES)</th></tr></thead>
+            <tbody>{teams.map((team) => <tr key={team.id}>
+              <td><strong className="team-name-cell">{team.teamName}</strong></td>
+              <td><label className="team-minimum-talk-time-input"><input type="number" min="0" step="1" required value={minimumTalkTimeDraft[team.id]?.evaluation ?? "0"} onChange={(event) => setMinimumTalkTimeDraft((current) => ({ ...current, [team.id]: { ...current[team.id], evaluation: event.target.value } }))} aria-label={`Minimum evaluation talk time for ${team.teamName} in minutes`} /><span>minutes</span></label></td>
+              <td><label className="team-minimum-talk-time-input"><input type="number" min="0" step="1" required value={minimumTalkTimeDraft[team.id]?.listening ?? "0"} onChange={(event) => setMinimumTalkTimeDraft((current) => ({ ...current, [team.id]: { ...current[team.id], listening: event.target.value } }))} aria-label={`Minimum daily listening time for ${team.teamName} in minutes`} /><span>minutes</span></label></td>
+            </tr>)}</tbody>
+          </table>
+        </div>
+        <p className="team-minimum-talk-time-hint">Enter 0 to allow calls of any duration. Calls under the daily listening minimum remain visible but cannot be played or counted.</p>
+        <footer className="team-minimum-talk-time-actions">
+          <button className="team-cancel-button" type="button" onClick={() => setMinimumTalkTimeDialogOpen(false)} disabled={savingMinimumTalkTimes}>Cancel</button>
+          <button className="team-save-button" type="button" onClick={() => void saveMinimumTalkTimes()} disabled={savingMinimumTalkTimes}>{savingMinimumTalkTimes ? <span className="team-spinner" /> : <Save size={16} />}{savingMinimumTalkTimes ? "Saving..." : "Save all teams"}</button>
+        </footer>
+      </section>
+    </div>}
   </div>;
 }

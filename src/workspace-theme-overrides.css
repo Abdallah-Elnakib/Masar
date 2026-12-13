@@ -1,0 +1,136 @@
+:root {
+  --workspace-accent-strong: color-mix(in srgb, var(--workspace-accent, #3f685b) 72%, #142019);
+  --workspace-accent-soft: color-mix(in srgb, var(--workspace-accent, #3f685b) 9%, #ffffff);
+  --workspace-accent-tint: color-mix(in srgb, var(--workspace-accent, #3f685b) 5%, #ffffff);
+  --workspace-accent-border: color-mix(in srgb, var(--workspace-accent, #3f685b) 24%, #dfe7e2);
+}
+
+body[data-theme="dark"] {
+  --workspace-accent-strong: color-mix(in srgb, var(--workspace-accent, #3f685b) 58%, #101812);
+  --workspace-accent-soft: color-mix(in srgb, var(--workspace-accent, #3f685b) 16%, #1a241e);
+  --workspace-accent-tint: color-mix(in srgb, var(--workspace-accent, #3f685b) 8%, #151d18);
+  --workspace-accent-border: color-mix(in srgb, var(--workspace-accent, #3f685b) 30%, #36443b);
+}
+
+body[data-theme="light"] .login-page {
+  background:
+    radial-gradient(ellipse at 18% 18%, color-mix(in srgb, var(--login-accent) 24%, rgba(255, 255, 255, .9)), transparent 42%),
+    radial-gradient(ellipse at 82% 78%, color-mix(in srgb, var(--login-accent) 26%, transparent), transparent 38%),
+    linear-gradient(135deg, color-mix(in srgb, var(--login-accent) 14%, #e7ebf0), color-mix(in srgb, var(--login-accent) 18%, #dce2e9) 52%, color-mix(in srgb, var(--login-accent) 12%, #e8edf2));
+}
+
+#root .app-shell .topbar {
+  border-bottom-color: var(--workspace-accent-border);
+  background: color-mix(in srgb, #ffffff 95%, var(--workspace-accent));
+}
+
+body[data-theme="dark"] #root .app-shell .topbar {
+  background: color-mix(in srgb, var(--dark-page) 91%, var(--workspace-accent));
+}
+
+.login-page {
+  --login-accent: var(--workspace-accent);
+  --login-accent-dark: var(--workspace-accent-strong);
+  --login-accent-soft: var(--workspace-accent-soft);
+  background:
+    radial-gradient(ellipse at 18% 18%, color-mix(in srgb, var(--login-accent) 24%, rgba(255, 255, 255, .9)), transparent 42%),
+    radial-gradient(ellipse at 82% 78%, color-mix(in srgb, var(--login-accent) 26%, transparent), transparent 38%),
+    linear-gradient(135deg, color-mix(in srgb, var(--login-accent) 14%, #e7ebf0), color-mix(in srgb, var(--login-accent) 18%, #dce2e9) 52%, color-mix(in srgb, var(--login-accent) 12%, #e8edf2));
+}
+
+.login-page .login-container,
+.login-page .login-right-panel {
+  border-color: color-mix(in srgb, var(--login-accent) 24%, rgba(255, 255, 255, .78));
+}
+
+body[data-theme="light"] .login-page .login-container,
+body[data-theme="light"] .login-page .login-right-panel {
+  border-color: color-mix(in srgb, var(--login-accent) 30%, rgba(255, 255, 255, .78));
+}
+
+.login-page .feature-icon,
+.login-page .login-producer-mark {
+  border-color: color-mix(in srgb, var(--login-accent) 28%, rgba(255, 255, 255, .6));
+  background: color-mix(in srgb, var(--login-accent) 10%, rgba(255, 255, 255, .35));
+  color: var(--login-accent-dark);
+}
+
+.login-page .form-group > label svg,
+.login-page .input-icon,
+.login-page .footer-security svg {
+  color: color-mix(in srgb, var(--login-accent) 76%, #27332d);
+}
+
+.login-page .form-input-wrapper {
+  border-color: color-mix(in srgb, var(--login-accent) 14%, rgba(255, 255, 255, .88));
+}
+
+body[data-theme="light"] .login-page .form-input-wrapper {
+  border-color: color-mix(in srgb, var(--login-accent) 18%, rgba(255, 255, 255, .88));
+}
+
+.login-page .form-input-wrapper:focus-within {
+  border-color: color-mix(in srgb, var(--login-accent) 38%, #ffffff);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--login-accent) 17%, transparent), 0 4px 10px rgba(85, 101, 121, .1), 0 1px 0 rgba(255, 255, 255, .98) inset;
+}
+
+body[data-theme="light"] .login-page .form-input-wrapper:focus-within {
+  border-color: color-mix(in srgb, var(--login-accent) 46%, #ffffff);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--login-accent) 17%, transparent), 0 4px 10px rgba(85, 101, 121, .1), 0 1px 0 rgba(255, 255, 255, .98) inset;
+}
+
+body[data-theme="light"] .login-page .login-submit-btn {
+  border-color: color-mix(in srgb, var(--login-accent) 32%, #ffffff);
+  background: linear-gradient(145deg, color-mix(in srgb, var(--login-accent) 18%, rgba(255, 255, 255, .78)), color-mix(in srgb, var(--login-accent) 24%, rgba(255, 255, 255, .48)));
+  color: var(--login-accent-dark);
+  box-shadow: 0 8px 18px color-mix(in srgb, var(--login-accent) 18%, transparent), 0 1px 0 rgba(255, 255, 255, .95) inset;
+}
+
+body[data-theme="light"] .login-page .login-submit-btn:hover:not(:disabled) {
+  border-color: color-mix(in srgb, var(--login-accent) 44%, #ffffff);
+  background: linear-gradient(145deg, color-mix(in srgb, var(--login-accent) 25%, rgba(255, 255, 255, .78)), color-mix(in srgb, var(--login-accent) 32%, rgba(255, 255, 255, .48)));
+}
+
+body[data-theme="dark"] .login-page {
+  background:
+    radial-gradient(ellipse at 16% 12%, color-mix(in srgb, var(--login-accent) 19%, transparent), transparent 34%),
+    radial-gradient(ellipse at 86% 82%, color-mix(in srgb, var(--login-accent) 15%, transparent), transparent 32%),
+    linear-gradient(135deg, #111820 0%, color-mix(in srgb, var(--login-accent) 7%, #1b2530) 50%, #111820 100%);
+}
+
+body[data-theme="dark"] .login-page .login-submit-btn {
+  border-color: color-mix(in srgb, var(--login-accent) 42%, rgba(255, 255, 255, .24));
+  background: linear-gradient(145deg, color-mix(in srgb, var(--login-accent) 27%, rgba(255, 255, 255, .13)), color-mix(in srgb, var(--login-accent) 38%, rgba(20, 30, 24, .76)));
+  color: #ffffff;
+  box-shadow: 0 8px 20px color-mix(in srgb, var(--login-accent) 21%, transparent), 0 1px 0 rgba(255, 255, 255, .2) inset;
+}
+
+body[data-theme="dark"] .login-page .login-submit-btn:hover:not(:disabled) {
+  background: linear-gradient(145deg, color-mix(in srgb, var(--login-accent) 36%, rgba(255, 255, 255, .16)), color-mix(in srgb, var(--login-accent) 46%, rgba(20, 30, 24, .76)));
+}
+
+body[data-theme="dark"] .login-page .form-group > label svg,
+body[data-theme="dark"] .login-page .input-icon,
+body[data-theme="dark"] .login-page .footer-security svg {
+  color: color-mix(in srgb, var(--login-accent) 78%, #f0f3f1);
+}
+
+#root .app-shell :is(input, textarea, select):focus {
+  border-color: var(--workspace-accent) !important;
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--workspace-accent) 18%, transparent) !important;
+}
+
+#root .app-shell :is(button, input, textarea, select):focus-visible {
+  outline-color: var(--workspace-accent) !important;
+}
+
+#root .app-shell :is(.primary-button, .btn-primary, [class*="primary-button"]):not(:disabled):not([class*="danger"]) {
+  border-color: var(--workspace-accent-strong);
+  background: linear-gradient(135deg, var(--workspace-accent), var(--workspace-accent-strong));
+  box-shadow: 0 7px 18px color-mix(in srgb, var(--workspace-accent) 20%, transparent);
+  color: #ffffff;
+}
+
+#root .app-shell :is(.primary-button, .btn-primary, [class*="primary-button"]):not(:disabled):not([class*="danger"]):hover {
+  background: linear-gradient(135deg, var(--workspace-accent-strong), var(--workspace-accent));
+}

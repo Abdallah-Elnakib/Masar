@@ -1,11 +1,10 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import {
   Activity,
-  ArrowDown,
-  ArrowUp,
+  BadgeCheck,
   CalendarDays,
+  ChartNoAxesCombined,
   Download,
-  Filter,
   History,
   RefreshCw,
   Search,
@@ -313,6 +312,19 @@ export default function PerformancePage({ user }) {
 
     return Object.values(stats);
   }, [performanceData]);
+
+  const performanceSummary = useMemo(() => {
+    const employees = filteredEmployees;
+    const count = employees.length;
+    const sum = (field) => employees.reduce((total, employee) => total + (Number(employee[field]) || 0), 0);
+    return {
+      employeeCount: count,
+      teamCount: new Set(employees.map((employee) => employee.teamName).filter(Boolean)).size,
+      totalSales: sum("sales"),
+      averageKpi: count ? sum("totalKpi") / count : 0,
+      averageQuality: count ? sum("qualityPercent") / count : 0,
+    };
+  }, [filteredEmployees]);
 
   const sortedTeams = useMemo(() => {
     const next = [...teamStats];
@@ -686,9 +698,36 @@ export default function PerformancePage({ user }) {
   return (
     <div className="performance-page">
       <header className="perf-header">
-        <div className="perf-title-block">
-          <h2>Performance</h2>
-          <span>{formatDate(date)}</span>
+        <div className="perf-hero">
+          <div className="perf-title-block">
+            <span className="perf-eyebrow"><Activity size={14} /> WORKFORCE INSIGHTS</span>
+            <h1>Performance</h1>
+            <p>Explore team results, compare employee KPIs, and track progress across the selected period.</p>
+          </div>
+          <div className="perf-hero-controls">
+            <label className="perf-reporting-period">
+              <span><CalendarDays size={14} /> Reporting period</span>
+              <div className="perf-period-group" aria-label="Period">
+                <select value={month} onChange={(event) => changeMonth(event.target.value)} aria-label="Month">
+                  {months.map((item) => <option key={item.value} value={item.value}>{item.label}</option>)}
+                </select>
+                <select value={date} onChange={(event) => setDate(event.target.value)} aria-label="Day">
+                  {dayOptions.map((item) => <option key={item.value} value={item.value}>{item.label}</option>)}
+                </select>
+              </div>
+            </label>
+            <button type="button" className="perf-refresh" disabled={refreshing} onClick={async () => {
+              const cacheResult = await window.qaDesk.pageCache.refreshPage();
+              if (!cacheResult?.ok) {
+                setError(cacheResult?.message || "Performance cache could not be refreshed.");
+                return;
+              }
+              await loadPerformanceData(month, date, true);
+            }}>
+              <RefreshCw size={15} className={refreshing ? "is-spinning" : ""} />
+              {refreshing ? "Refreshing" : "Refresh"}
+            </button>
+          </div>
         </div>
         <div className="perf-control-bar">
           <label className="perf-search">
@@ -700,14 +739,6 @@ export default function PerformancePage({ user }) {
               onChange={(event) => setSearchQuery(event.target.value)}
             />
           </label>
-          <div className="perf-period-group" aria-label="Period">
-            <select value={month} onChange={(event) => changeMonth(event.target.value)} aria-label="Month">
-              {months.map((item) => <option key={item.value} value={item.value}>{item.label}</option>)}
-            </select>
-            <select value={date} onChange={(event) => setDate(event.target.value)} aria-label="Day">
-              {dayOptions.map((item) => <option key={item.value} value={item.value}>{item.label}</option>)}
-            </select>
-          </div>
           <div className="perf-actions">
             <button type="button" className={showHistoryMode ? "is-on" : ""} onClick={toggleHistoryMode}>
               <History size={15} /> History Performance
@@ -716,17 +747,34 @@ export default function PerformancePage({ user }) {
               <Download size={15} /> Export Excel
             </button>
             <button type="button" className={showFilters ? "is-on" : ""} onClick={() => setShowFilters((value) => !value)}>
-              <Filter size={15} /> Filters
-            </button>
-            <button type="button" className="perf-refresh" disabled={refreshing} onClick={() => void loadPerformanceData(month, date, true)}>
-              <RefreshCw size={15} className={refreshing ? "is-spinning" : ""} />
-              {refreshing ? "Refreshing" : "Refresh"}
+              <SlidersHorizontal size={15} /> Filters
             </button>
           </div>
         </div>
       </header>
 
       {error && <div className="perf-error" role="alert">{error}<button type="button" onClick={() => setError("")} aria-label="Dismiss"><X size={14} /></button></div>}
+
+      {!showHistoryMode && (
+        <section className="perf-summary-grid" aria-label="Performance summary">
+          <article className="perf-summary-card">
+            <span className="perf-summary-icon"><Users size={17} /></span>
+            <div><small>Employees in view</small><strong>{performanceSummary.employeeCount.toLocaleString()}</strong><em>Across {performanceSummary.teamCount} teams</em></div>
+          </article>
+          <article className="perf-summary-card">
+            <span className="perf-summary-icon"><ChartNoAxesCombined size={17} /></span>
+            <div><small>Total sales</small><strong>{performanceSummary.totalSales.toLocaleString()}</strong><em>Selected period</em></div>
+          </article>
+          <article className="perf-summary-card">
+            <span className="perf-summary-icon"><Trophy size={17} /></span>
+            <div><small>Average KPI</small><strong>{formatNumber(performanceSummary.averageKpi)}%</strong><em>Filtered workforce</em></div>
+          </article>
+          <article className="perf-summary-card">
+            <span className="perf-summary-icon"><BadgeCheck size={17} /></span>
+            <div><small>Average quality</small><strong>{formatNumber(performanceSummary.averageQuality)}%</strong><em>Quality score</em></div>
+          </article>
+        </section>
+      )}
 
       {showHistoryMode && (
         <section className="perf-history-config">
@@ -1038,6 +1086,7 @@ export default function PerformancePage({ user }) {
               </div>
             </div>
           ))}
+          {!sortedTeams.length && <div className="perf-empty">No team performance data is available for this period.</div>}
         </div>
       </section>
 
@@ -1097,6 +1146,7 @@ export default function PerformancePage({ user }) {
               </div>
             </div>
           ))}
+          {!rankedEmployees.length && <div className="perf-empty">No employees match the current filters.</div>}
         </div>
       </section>
 
@@ -1221,6 +1271,9 @@ export default function PerformancePage({ user }) {
                   </td>
                 </tr>
               ))}
+              {!sortedEmployees.length && (
+                <tr><td className="perf-table-empty" colSpan={12}>No employees match the current filters.</td></tr>
+              )}
             </tbody>
           </table>
         </div>

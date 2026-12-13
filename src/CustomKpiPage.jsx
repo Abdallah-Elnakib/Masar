@@ -52,6 +52,13 @@ function getManualKpiValue(employee, month) {
   return month === currentMonth() ? Number(employee.manualKpi || 0) : 0;
 }
 
+function getManualKpiValues(employees, month) {
+  return Object.fromEntries(employees.map((employee) => [
+    employee.id,
+    getManualKpiValue(employee, month),
+  ]));
+}
+
 export default function CustomKpiPage({ user }) {
   const [teams, setTeams] = useState([]);
   const [employees, setEmployees] = useState([]);
@@ -75,7 +82,9 @@ export default function CustomKpiPage({ user }) {
   const [manualKpiQuery, setManualKpiQuery] = useState("");
   const [manualKpiKpiRange, setManualKpiKpiRange] = useState({ min: 0, max: 100 });
   
-  const canEditCustomKpi = user?.role === "Admin" || user?.permissions?.canManageEmployees === true;
+  const canEditCustomKpi = user?.role === "Admin"
+    || user?.role === "Quality"
+    || user?.permissions?.canManageEmployees === true;
 
   const loadData = useCallback(async () => {
     setLoading(true);
@@ -313,11 +322,7 @@ export default function CustomKpiPage({ user }) {
     setManualKpiQuery("");
     setManualKpiKpiRange({ min: 0, max: 100 });
     // Initialize manual KPI values from current employee data
-    const initialValues = {};
-    employees.forEach((employee) => {
-      initialValues[employee.id] = getManualKpiValue(employee, manualKpiMonth);
-    });
-    setManualKpiValues(initialValues);
+    setManualKpiValues(getManualKpiValues(employees, manualKpiMonth));
   }
 
   function closeManualKpiModal() {
@@ -339,6 +344,18 @@ export default function CustomKpiPage({ user }) {
         return;
       }
 
+      setEmployees((current) => current.map((employee) => {
+        if (!Object.hasOwn(manualKpiValues, employee.id)) return employee;
+        const value = manualKpiValues[employee.id];
+        return {
+          ...employee,
+          manualKpi: manualKpiMonth === currentMonth() ? value : employee.manualKpi,
+          manualKpiByMonth: {
+            ...(employee.manualKpiByMonth || {}),
+            [manualKpiMonth]: value,
+          },
+        };
+      }));
       await loadData();
       closeManualKpiModal();
     } catch {
@@ -536,22 +553,25 @@ export default function CustomKpiPage({ user }) {
     )}
 
     {showManualKpiModal && (
-      <div className="modal-overlay" onClick={closeManualKpiModal}>
-        <div className="modal-content" onClick={(e) => e.stopPropagation()}>
-          <div className="modal-header">
-            <h3>Manual KPI Adjustment</h3>
+      <div className="modal-overlay manual-kpi-modal-overlay" onClick={closeManualKpiModal}>
+        <div className="modal-content manual-kpi-modal" role="dialog" aria-modal="true" aria-labelledby="manual-kpi-modal-title" onClick={(e) => e.stopPropagation()}>
+          <div className="modal-header manual-kpi-modal-header">
+            <div className="manual-kpi-modal-title">
+              <span className="manual-kpi-modal-icon"><SlidersHorizontal size={18} /></span>
+              <div><h3 id="manual-kpi-modal-title">Manual KPI Adjustment</h3><p>Set monthly KPI values for employees by team.</p></div>
+            </div>
             <button className="modal-close" onClick={closeManualKpiModal}>
-              <X size={20} />
+              <X size={18} />
             </button>
           </div>
-          <div className="modal-body">
+          <div className="modal-body manual-kpi-modal-body">
             <p className="modal-description">
-              Set manual KPI values for all active employees. These values will override the calculated KPI in the Dashboard.
+              Manual values override the calculated KPI in the Dashboard for the selected month.
             </p>
             <div className="manual-kpi-filters">
               <div className="filter-group">
                 <label>
-                  Team
+                  <span>Team</span>
                   <select value={selectedTeam} onChange={(e) => setSelectedTeam(e.target.value)}>
                     <option value="all">All teams</option>
                     {teams.map((team) => (
@@ -560,11 +580,15 @@ export default function CustomKpiPage({ user }) {
                   </select>
                 </label>
                 <label>
-                  Month
-                  <input type="month" value={manualKpiMonth} max={currentMonth()} onChange={(e) => setManualKpiMonth(e.target.value)} />
+                  <span>Month</span>
+                  <input type="month" value={manualKpiMonth} max={currentMonth()} onChange={(e) => {
+                    const month = e.target.value;
+                    setManualKpiMonth(month);
+                    setManualKpiValues(getManualKpiValues(employees, month));
+                  }} />
                 </label>
                 <label>
-                  Search
+                  <span>Search employees</span>
                   <input
                     type="search"
                     placeholder="Search employee, 3CX, Awfar..."
@@ -573,7 +597,7 @@ export default function CustomKpiPage({ user }) {
                   />
                 </label>
                 <label>
-                  KPI from
+                  <span>KPI from (%)</span>
                   <input
                     type="number"
                     min="0"
@@ -583,7 +607,7 @@ export default function CustomKpiPage({ user }) {
                   />
                 </label>
                 <label>
-                  KPI to
+                  <span>KPI to (%)</span>
                   <input
                     type="number"
                     min="0"
@@ -615,7 +639,7 @@ export default function CustomKpiPage({ user }) {
                             min="0"
                             max="100"
                             step="0.1"
-                            value={manualKpiValues[employee.id] || 0}
+                            value={manualKpiValues[employee.id] ?? 0}
                             onChange={(e) =>
                               setManualKpiValues((prev) => ({
                                 ...prev,
@@ -637,7 +661,7 @@ export default function CustomKpiPage({ user }) {
               )}
             </div>
           </div>
-          <div className="modal-footer">
+          <div className="modal-footer manual-kpi-modal-footer">
             <button className="modal-button secondary" onClick={closeManualKpiModal} disabled={manualKpiSaving}>
               Cancel
             </button>

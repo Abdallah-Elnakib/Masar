@@ -1,0 +1,556 @@
+.hr-report-page {
+  --hr-ink: #1d2b23;
+  --hr-muted: #65766b;
+  --hr-line: rgba(255, 255, 255, .76);
+  --hr-glass: rgba(255, 255, 255, .58);
+  --hr-accent: var(--workspace-accent, #4a795d);
+  --hr-shadow: 0 16px 42px rgba(30, 55, 40, .09), 0 2px 8px rgba(30, 55, 40, .04);
+  position: relative;
+  isolation: isolate;
+  padding: 8px 8px 18px;
+  color: var(--hr-ink);
+}
+
+.hr-report-page::before {
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  border-radius: 26px;
+  background:
+    radial-gradient(ellipse at 2% 2%, color-mix(in srgb, var(--hr-accent) 13%, transparent), transparent 34%),
+    radial-gradient(ellipse at 98% 20%, rgba(108, 166, 188, .10), transparent 36%);
+  content: "";
+  pointer-events: none;
+}
+
+.hr-report-toolbar,
+.hr-report-filters,
+.hr-team-card,
+.hr-report-loading,
+.hr-report-empty {
+  border: 1px solid var(--hr-line);
+  border-radius: 20px;
+  background: var(--hr-glass);
+  box-shadow: var(--hr-shadow), inset 0 1px 0 rgba(255, 255, 255, .78);
+  backdrop-filter: blur(25px) saturate(165%);
+  -webkit-backdrop-filter: blur(25px) saturate(165%);
+}
+
+.hr-report-toolbar {
+  min-height: 122px;
+  align-items: center;
+  margin-bottom: 16px;
+  padding: 20px 23px;
+  border-bottom: 1px solid var(--hr-line);
+  background:
+    radial-gradient(ellipse at 96% 0%, color-mix(in srgb, var(--hr-accent) 12%, transparent), transparent 38%),
+    linear-gradient(120deg, rgba(255, 255, 255, .76), rgba(235, 246, 239, .48));
+}
+
+.hr-report-eyebrow,
+.hr-team-kicker {
+  color: color-mix(in srgb, var(--hr-accent) 82%, #35493b);
+  font-size: 10px;
+  letter-spacing: .13em;
+}
+
+.hr-report-toolbar h2 {
+  margin: 7px 0 5px;
+  color: var(--hr-ink);
+  font-size: clamp(22px, 2.2vw, 28px);
+  letter-spacing: -.04em;
+}
+
+.hr-report-toolbar p {
+  color: var(--hr-muted);
+  font-size: 12px;
+}
+
+.hr-report-actions {
+  gap: 9px;
+}
+
+.hr-report-actions label,
+.hr-report-actions button {
+  height: 42px;
+  border-color: rgba(255, 255, 255, .82);
+  border-radius: 11px;
+  background: rgba(255, 255, 255, .52);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .78);
+  color: var(--hr-ink);
+  backdrop-filter: blur(15px);
+  -webkit-backdrop-filter: blur(15px);
+}
+
+.hr-report-actions label {
+  color: var(--hr-muted);
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.hr-report-actions select {
+  min-width: 128px;
+  color: var(--hr-ink);
+  font-size: 12px;
+  font-weight: 650;
+}
+
+.hr-report-actions button {
+  transition: transform 140ms ease, border-color 140ms ease, background 140ms ease;
+}
+
+.hr-report-actions button:hover:not(:disabled) {
+  transform: translateY(-1px);
+  border-color: color-mix(in srgb, var(--hr-accent) 42%, white);
+  background: rgba(255, 255, 255, .84);
+}
+
+.hr-report-actions button:disabled {
+  cursor: wait;
+  opacity: .58;
+}
+
+.hr-report-actions button:first-of-type {
+  border-color: color-mix(in srgb, var(--hr-accent) 58%, white);
+  background: linear-gradient(135deg,
+    color-mix(in srgb, var(--hr-accent) 80%, white),
+    color-mix(in srgb, var(--hr-accent) 78%, #1c4128));
+  color: white;
+  box-shadow: 0 7px 18px color-mix(in srgb, var(--hr-accent) 19%, transparent), inset 0 1px 0 rgba(255, 255, 255, .24);
+}
+
+.hr-report-actions button:first-of-type:hover:not(:disabled) {
+  background: linear-gradient(135deg,
+    color-mix(in srgb, var(--hr-accent) 72%, white),
+    color-mix(in srgb, var(--hr-accent) 78%, #173c24));
+}
+
+.hr-report-filters {
+  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+  gap: 10px;
+  margin-bottom: 18px;
+  padding: 12px;
+}
+
+.hr-report-filters label {
+  min-height: 66px;
+  padding: 10px 12px;
+  border-color: rgba(255, 255, 255, .78);
+  border-radius: 12px;
+  background: rgba(255, 255, 255, .40);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .70);
+}
+
+.hr-report-filters label > span {
+  color: var(--hr-muted);
+  font-size: 9px;
+  letter-spacing: .1em;
+}
+
+.hr-report-filters select {
+  min-width: 0;
+  color: var(--hr-ink);
+  font-size: 12px;
+}
+
+.hr-team-list {
+  gap: 17px;
+}
+
+.hr-team-card {
+  overflow: hidden;
+  border-radius: 18px;
+  transition: transform 160ms ease, border-color 160ms ease, box-shadow 160ms ease;
+}
+
+.hr-team-card:hover {
+  border-color: rgba(115, 165, 130, .45);
+  box-shadow: 0 20px 44px rgba(30, 55, 40, .12), inset 0 1px 0 rgba(255, 255, 255, .85);
+}
+
+.hr-team-card-header {
+  min-height: 86px;
+  gap: 18px;
+  padding: 18px 22px;
+  border-color: rgba(94, 132, 105, .13);
+  background: linear-gradient(120deg, rgba(255, 255, 255, .55), rgba(233, 245, 237, .34));
+}
+
+.hr-team-kicker {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.hr-team-card-header h3 {
+  margin: 5px 0 0;
+  color: var(--hr-ink);
+  font-size: 18px;
+  letter-spacing: -.025em;
+}
+
+.hr-quality-owner {
+  color: var(--hr-muted);
+  font-size: 11px;
+}
+
+.hr-quality-owner svg {
+  color: color-mix(in srgb, var(--hr-accent) 80%, #264530);
+}
+
+.hr-closure-status {
+  flex: 0 0 auto;
+  min-height: 34px;
+  padding: 0 12px;
+  border: 1px solid rgba(255, 255, 255, .70);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .58);
+  font-size: 11px;
+}
+
+.hr-closure-status.closed {
+  border-color: rgba(108, 165, 120, .20);
+  background: rgba(218, 241, 222, .68);
+  color: #347248;
+}
+
+.hr-closure-status.open {
+  border-color: rgba(209, 166, 68, .18);
+  background: rgba(255, 239, 190, .70);
+  color: #876513;
+}
+
+.hr-table-wrap {
+  scrollbar-color: rgba(88, 132, 101, .42) transparent;
+  scrollbar-width: thin;
+}
+
+.hr-team-table {
+  min-width: 760px;
+}
+
+.hr-team-table th {
+  height: 44px;
+  padding: 11px 20px;
+  border-bottom: 1px solid rgba(94, 132, 105, .12);
+  background: rgba(233, 243, 236, .72);
+  color: #536b5c;
+  font-size: 10px;
+  letter-spacing: .09em;
+}
+
+.hr-team-table td {
+  height: 58px;
+  padding: 12px 20px;
+  border-top: 0;
+  border-bottom: 1px solid rgba(94, 132, 105, .10);
+  background: rgba(255, 255, 255, .27);
+  color: #46564b;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  transition: background 140ms ease;
+}
+
+.hr-team-table tbody tr:hover td {
+  background: rgba(235, 246, 238, .62);
+}
+
+.hr-team-table td strong {
+  color: #283a2e;
+  font-size: 12px;
+  font-weight: 750;
+}
+
+.hr-sort-heading {
+  min-height: 30px;
+  border-radius: 7px;
+  color: inherit;
+}
+
+.hr-sort-heading:hover {
+  color: color-mix(in srgb, var(--hr-accent) 82%, #163824);
+}
+
+.hr-zone-badge,
+.hr-resigned-badge,
+.hr-kpi-value {
+  min-height: 27px;
+  border: 1px solid rgba(255, 255, 255, .7);
+  border-radius: 999px;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .42);
+  font-size: 11px;
+}
+
+.hr-zone-badge.green {
+  background: rgba(211, 240, 218, .82);
+  color: #2f7042;
+}
+
+.hr-zone-badge.yellow {
+  background: rgba(255, 238, 184, .86);
+  color: #77590d;
+}
+
+.hr-zone-badge.red {
+  background: rgba(250, 218, 211, .86);
+  color: #9c3d31;
+}
+
+.hr-zone-badge.unknown {
+  background: rgba(232, 238, 234, .76);
+  color: #617168;
+}
+
+.hr-kpi-value {
+  min-width: 74px;
+  display: inline-grid;
+  place-items: center;
+  border-color: rgba(104, 158, 118, .18);
+  background: rgba(220, 241, 225, .74);
+  color: #336d46;
+  font-size: 12px;
+}
+
+.hr-calls-progress {
+  color: #344b3b;
+  font-size: 12px;
+}
+
+.hr-closure-note {
+  padding: 12px 20px;
+  border-top-color: rgba(94, 132, 105, .12);
+  background: rgba(255, 255, 255, .25);
+  color: var(--hr-muted);
+  font-size: 10px;
+  line-height: 1.6;
+}
+
+.hr-modified-badge {
+  border: 1px solid rgba(209, 166, 68, .18);
+  background: rgba(255, 239, 190, .70);
+  color: #805f10;
+}
+
+.hr-report-alert {
+  border: 1px solid rgba(216, 145, 83, .25);
+  border-radius: 12px;
+  background: rgba(255, 243, 220, .76);
+  color: #805410;
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+}
+
+.hr-report-loading,
+.hr-report-empty {
+  border-radius: 16px;
+  color: var(--hr-muted);
+}
+
+body[data-theme="dark"] .hr-report-page {
+  --hr-ink: #edf5ef;
+  --hr-muted: #b1c2b6;
+  --hr-line: rgba(223, 241, 229, .14);
+  --hr-glass: rgba(24, 38, 30, .70);
+  --hr-shadow: 0 16px 42px rgba(0, 0, 0, .22), 0 2px 8px rgba(0, 0, 0, .12);
+  color: var(--hr-ink);
+}
+
+body[data-theme="dark"] .hr-report-page::before {
+  background:
+    radial-gradient(ellipse at 2% 2%, color-mix(in srgb, var(--hr-accent) 12%, transparent), transparent 34%),
+    radial-gradient(ellipse at 98% 20%, rgba(87, 145, 161, .09), transparent 36%);
+}
+
+body[data-theme="dark"] .hr-report-toolbar,
+body[data-theme="dark"] .hr-report-filters,
+body[data-theme="dark"] .hr-team-card,
+body[data-theme="dark"] .hr-report-loading,
+body[data-theme="dark"] .hr-report-empty {
+  border-color: var(--hr-line);
+  background-color: var(--hr-glass);
+  box-shadow: var(--hr-shadow), inset 0 1px 0 rgba(255, 255, 255, .07);
+}
+
+body[data-theme="dark"] .hr-report-toolbar {
+  background:
+    radial-gradient(ellipse at 96% 0%, color-mix(in srgb, var(--hr-accent) 12%, transparent), transparent 38%),
+    linear-gradient(120deg, rgba(227, 242, 231, .08), rgba(130, 170, 142, .035));
+}
+
+body[data-theme="dark"] .hr-report-eyebrow,
+body[data-theme="dark"] .hr-team-kicker {
+  color: #a9c7b1;
+}
+
+body[data-theme="dark"] .hr-report-actions label,
+body[data-theme="dark"] .hr-report-actions button,
+body[data-theme="dark"] .hr-report-filters label {
+  border-color: rgba(223, 241, 229, .14);
+  background: rgba(223, 241, 229, .07);
+  color: #dce9df;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .07);
+}
+
+body[data-theme="dark"] .hr-report-actions select,
+body[data-theme="dark"] .hr-report-filters select {
+  color: #edf5ef;
+  color-scheme: dark;
+}
+
+body[data-theme="dark"] .hr-report-actions option,
+body[data-theme="dark"] .hr-report-filters option {
+  background: #19251e;
+  color: #edf5ef;
+}
+
+body[data-theme="dark"] .hr-report-actions button:first-of-type {
+  border-color: rgba(200, 230, 207, .18);
+  background: linear-gradient(135deg, #4b7e5d, #37694e);
+  color: white;
+}
+
+body[data-theme="dark"] .hr-team-card-header {
+  border-color: rgba(223, 241, 229, .10);
+  background: linear-gradient(120deg, rgba(227, 242, 231, .07), rgba(130, 170, 142, .035));
+}
+
+body[data-theme="dark"] .hr-team-card-header h3,
+body[data-theme="dark"] .hr-team-table td strong {
+  color: #edf5ef;
+}
+
+body[data-theme="dark"] .hr-quality-owner,
+body[data-theme="dark"] .hr-report-toolbar p {
+  color: #b1c2b6;
+}
+
+body[data-theme="dark"] .hr-closure-status.closed {
+  border-color: rgba(149, 207, 160, .17);
+  background: rgba(82, 147, 94, .22);
+  color: #bde5c4;
+}
+
+body[data-theme="dark"] .hr-closure-status.open {
+  border-color: rgba(230, 192, 106, .15);
+  background: rgba(154, 122, 42, .20);
+  color: #f0d98a;
+}
+
+body[data-theme="dark"] .hr-team-table th {
+  border-color: rgba(223, 241, 229, .10);
+  background: rgba(45, 65, 51, .86);
+  color: #d3e4d8;
+}
+
+body[data-theme="dark"] .hr-team-table td {
+  border-color: rgba(223, 241, 229, .08);
+  background: rgba(24, 38, 30, .60);
+  color: #d8e5dc;
+}
+
+body[data-theme="dark"] .hr-team-table tbody tr:hover td {
+  background: rgba(78, 117, 86, .23);
+}
+
+body[data-theme="dark"] .hr-zone-badge.green {
+  background: rgba(79, 144, 91, .24);
+  color: #bde5c4;
+}
+
+body[data-theme="dark"] .hr-zone-badge.yellow {
+  background: rgba(158, 126, 43, .23);
+  color: #f0d98a;
+}
+
+body[data-theme="dark"] .hr-zone-badge.red,
+body[data-theme="dark"] .hr-resigned-badge {
+  background: rgba(157, 65, 54, .23);
+  color: #ffc0b5;
+}
+
+body[data-theme="dark"] .hr-zone-badge.unknown {
+  background: rgba(223, 241, 229, .08);
+  color: #bdcdc2;
+}
+
+body[data-theme="dark"] .hr-kpi-value {
+  border-color: rgba(149, 207, 160, .14);
+  background: rgba(82, 147, 94, .2);
+  color: #c3e4c9;
+}
+
+body[data-theme="dark"] .hr-calls-progress {
+  color: #d4e4d8;
+}
+
+body[data-theme="dark"] .hr-closure-note {
+  border-color: rgba(223, 241, 229, .10);
+  background: rgba(223, 241, 229, .025);
+  color: #b1c2b6;
+}
+
+body[data-theme="dark"] .hr-modified-badge {
+  border-color: rgba(230, 192, 106, .14);
+  background: rgba(154, 122, 42, .18);
+  color: #f0d98a;
+}
+
+body[data-theme="dark"] .hr-report-alert {
+  border-color: rgba(230, 192, 106, .18);
+  background: rgba(154, 122, 42, .14);
+  color: #f0d98a;
+}
+
+@media (max-width: 900px) {
+  .hr-report-page {
+    padding: 4px 2px 14px;
+  }
+
+  .hr-report-toolbar {
+    align-items: flex-start;
+    padding: 18px;
+  }
+}
+
+@media (max-width: 700px) {
+  .hr-report-toolbar {
+    border-radius: 16px;
+  }
+
+  .hr-report-actions {
+    flex-wrap: wrap;
+  }
+
+  .hr-report-actions label,
+  .hr-report-actions button {
+    min-width: 0;
+    flex: 1 1 145px;
+    justify-content: center;
+  }
+
+  .hr-report-filters {
+    padding: 10px;
+  }
+
+  .hr-team-card {
+    border-radius: 15px;
+  }
+
+  .hr-team-card-header {
+    padding: 16px;
+  }
+
+  .hr-closure-note {
+    padding: 12px 15px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hr-report-page *,
+  .hr-report-page *::before,
+  .hr-report-page *::after {
+    animation-duration: .01ms !important;
+    animation-iteration-count: 1 !important;
+    scroll-behavior: auto !important;
+    transition-duration: .01ms !important;
+  }
+}

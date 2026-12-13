@@ -1,0 +1,48 @@
+{
+  "version": 2,
+  "functions": {
+    "api/ai-support.js": {
+      "maxDuration": 60
+    },
+    "api/desktop-dashboard.js": {
+      "maxDuration": 60
+    },
+    "api/desktop-core-data.js": {
+      "maxDuration": 60
+    },
+    "api/quality-daily-report-schedule.js": {
+      "maxDuration": 60,
+      "experimentalTriggers": [{ "type": "schedule/v1beta" }]
+    },
+    "api/quality-daily-report.js": {
+      "maxDuration": 60
+    },
+    "api/desktop-operations.js": {
+      "maxDuration": 60
+    }
+  },
+  "schedules": {
+    "daily-quality-report": {
+      "schedule": "0 11 * * *",
+      "timezone": "Africa/Cairo",
+      "function": "api/quality-daily-report-schedule"
+    }
+  },
+  "rewrites": [
+    { "source": "/api/ai-support", "destination": "/api/ai-support.js" },
+    { "source": "/api/device-access-email", "destination": "/api/device-access-email.js" },
+    { "source": "/api/platform-information", "destination": "/api/platform-information.js" },
+    { "source": "/api/send-email", "destination": "/api/send-email.js" },
+    { "source": "/api/settlement-files", "destination": "/api/settlement-files.js" },
+    { "source": "/api/desktop-auth", "destination": "/api/desktop-auth.js" },
+    { "source": "/api/desktop-quality-daily-tasks", "destination": "/api/desktop-quality-daily-tasks.js" },
+    { "source": "/api/desktop-dashboard", "destination": "/api/desktop-dashboard.js" },
+    { "source": "/api/desktop-core-data", "destination": "/api/desktop-core-data.js" },
+    { "source": "/api/desktop-alerts", "destination": "/api/desktop-operations?service=alerts" },
+    { "source": "/api/desktop-training", "destination": "/api/desktop-operations?service=training" },
+    { "source": "/api/desktop-monitoring", "destination": "/api/desktop-operations?service=monitoring" },
+    { "source": "/api/desktop-quality-tracking", "destination": "/api/desktop-operations?service=quality-tracking" },
+    { "source": "/api/desktop-account-settings", "destination": "/api/desktop-operations?service=account-settings" },
+    { "source": "/api/desktop-hesm", "destination": "/api/desktop-operations?service=hesm" }
+  ]
+}

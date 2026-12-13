@@ -1,4 +1,4 @@
-import { Component, useEffect, useMemo, useState } from "react";
+import { Component, lazy, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useState, useRef } from "react";
 import {
   Activity,
   ArrowRight,
@@ -10,10 +10,17 @@ import {
   CircleAlert,
   CircleHelp,
   ClipboardCheck,
+  ClipboardList,
   Clock3,
   CloudDownload,
+  Crown,
+  Database,
   Eye,
   EyeOff,
+  FileSpreadsheet,
+  FileWarning,
+  Gavel,
+  GraduationCap,
   Headphones,
   LayoutDashboard,
   Layers,
@@ -21,58 +28,204 @@ import {
   LockKeyhole,
   LogOut,
   Menu,
+  Minus,
   MessageSquareText,
   PanelLeftClose,
   PanelLeftOpen,
+  Copy,
+  RefreshCw,
   Search,
+  ChartNoAxesCombined,
+  LifeBuoy,
+  Sparkles,
   Settings,
   ShieldCheck,
   Target,
   Users,
+  Square,
   X,
+  Zap,
 } from "lucide-react";
-import TeamsPage from "./TeamsPage.jsx";
-import EmployeesPage from "./EmployeesPage.jsx";
-import QualityEvaluationPage from "./QualityEvaluationPage.jsx";
-import TalkingTimePage from "./TalkingTimePage.jsx";
-import CallsTrackingPage from "./CallsTrackingPage.jsx";
-import CustomKpiPage from "./CustomKpiPage.jsx";
-import SettingsPage from "./SettingsPage.jsx";
+import { DEFAULT_THEME_APPEARANCE, normalizeThemeAppearance } from "./theme-appearance.js";
+import starLogo from "../star.png";
 import DashboardPage from "./DashboardPage.jsx";
-import AwfarKanbanPage from "./AwfarKanbanPage.jsx";
-import PerformancePage from "./PerformancePage.jsx";
-import AlertsPage from "./AlertsPage.jsx";
-import CoachingPage from "./CoachingPage.jsx";
+
+const SIDEBAR_WIDTH_STORAGE_KEY = "qa-sidebar-width";
+const SIDEBAR_MIN_WIDTH = 220;
+const SIDEBAR_MAX_WIDTH = 420;
+const DEFAULT_SIDEBAR_WIDTH = 278;
+
+function clampSidebarWidth(width) {
+  return Math.min(SIDEBAR_MAX_WIDTH, Math.max(SIDEBAR_MIN_WIDTH, Math.round(width)));
+}
+
+const loadTeamsPage = () => import("./TeamsPage.jsx");
+const loadEmployeesPage = () => import("./EmployeesPage.jsx");
+const loadQualityEvaluationPage = () => import("./QualityEvaluationPage.jsx");
+const loadChatEvaluationPage = () => import("./ChatEvaluationPage.jsx");
+const loadQualityTrackingPage = () => import("./QualityTrackingPage.jsx");
+const loadQualityDailyTasksPage = () => import("./QualityDailyTasksPage.jsx");
+const loadHesmPage = () => import("./HesmPage.jsx");
+const loadTalkingTimePage = () => import("./TalkingTimePage.jsx");
+const loadCallsTrackingPage = () => import("./CallsTrackingPage.jsx");
+const loadCustomKpiPage = () => import("./CustomKpiPage.jsx");
+const loadSettingsPage = () => import("./SettingsPage.jsx");
+const loadAwfarKanbanPage = () => import("./AwfarKanbanPage.jsx");
+const loadPerformancePage = () => import("./PerformancePage.jsx");
+const loadReportsPage = () => import("./ReportsPage.jsx");
+const loadAlertsPage = () => import("./AlertsPage.jsx");
+const loadRedZoneReportPage = () => import("./RedZoneReportPage.jsx");
+const loadCoachingPage = () => import("./CoachingPage.jsx");
+const loadTrainingPage = () => import("./TrainingPage.jsx");
+const loadMonitoringPage = () => import("./MonitoringPage.jsx");
+const loadDatabaseBrowserPage = () => import("./DatabaseBrowserPage.jsx");
+const loadSupportPage = () => import("./SupportPage.jsx");
+const loadAiSupportPage = () => import("./AiSupportPage.jsx");
+const loadTeamLeaderPage = () => import("./TeamLeaderPage.jsx");
+const loadHrReportPage = () => import("./HrReportPage.jsx");
+const loadResponseTimePage = () => import("./ResponseTimePage.jsx");
+const TeamsPage = lazy(loadTeamsPage);
+const EmployeesPage = lazy(loadEmployeesPage);
+const QualityEvaluationPage = lazy(loadQualityEvaluationPage);
+const ChatEvaluationPage = lazy(loadChatEvaluationPage);
+const QualityTrackingPage = lazy(loadQualityTrackingPage);
+const QualityDailyTasksPage = lazy(loadQualityDailyTasksPage);
+const HesmPage = lazy(loadHesmPage);
+const TalkingTimePage = lazy(loadTalkingTimePage);
+const CallsTrackingPage = lazy(loadCallsTrackingPage);
+const CustomKpiPage = lazy(loadCustomKpiPage);
+const SettingsPage = lazy(loadSettingsPage);
+const AwfarKanbanPage = lazy(loadAwfarKanbanPage);
+const PerformancePage = lazy(loadPerformancePage);
+const ReportsPage = lazy(loadReportsPage);
+const AlertsPage = lazy(loadAlertsPage);
+const RedZoneReportPage = lazy(loadRedZoneReportPage);
+const CoachingPage = lazy(loadCoachingPage);
+const TrainingPage = lazy(loadTrainingPage);
+const MonitoringPage = lazy(loadMonitoringPage);
+const DatabaseBrowserPage = lazy(loadDatabaseBrowserPage);
+const SupportPage = lazy(loadSupportPage);
+const AiSupportPage = lazy(loadAiSupportPage);
+const TeamLeaderPage = lazy(loadTeamLeaderPage);
+const HrReportPage = lazy(loadHrReportPage);
+const ResponseTimePage = lazy(loadResponseTimePage);
+const pageLoaders = {
+  Teams: loadTeamsPage,
+  Employees: loadEmployeesPage,
+  "Quality Evaluation": loadQualityEvaluationPage,
+  "Chat Evaluation": loadChatEvaluationPage,
+  "Quality Tracking": loadQualityTrackingPage,
+  "Quality Daily Tasks": loadQualityDailyTasksPage,
+  "حسم": loadHesmPage,
+  "Talking Time": loadTalkingTimePage,
+  "Calls Tracking": loadCallsTrackingPage,
+  "Custom KPI": loadCustomKpiPage,
+  Settings: loadSettingsPage,
+  "Awfar Kanban": loadAwfarKanbanPage,
+  Performance: loadPerformancePage,
+  Reports: loadReportsPage,
+  Alerts: loadAlertsPage,
+  "Red Zone Report": loadRedZoneReportPage,
+  Coaching: loadCoachingPage,
+  Training: loadTrainingPage,
+  Monitoring: loadMonitoringPage,
+  Database: loadDatabaseBrowserPage,
+  Support: loadSupportPage,
+  "AI Support": loadAiSupportPage,
+  "Team Leader": loadTeamLeaderPage,
+  "HR Report": loadHrReportPage,
+  "Response Time": loadResponseTimePage,
+};
+
+function prefetchPage(pageId) {
+  const loadPage = pageLoaders[pageId];
+  if (loadPage) {
+    void loadPage().catch((error) => {
+      console.error(`Could not prefetch ${pageId} page:`, error);
+    });
+  }
+}
+import FloatingCallSearch from "./FloatingCallSearch.jsx";
 import "./dashboard-page.css";
 
 const allPages = [
   { id: "Dashboard", icon: LayoutDashboard },
   { id: "Teams", icon: Building2 },
   { id: "Employees", icon: Users },
+  { id: "HR Report", icon: FileSpreadsheet },
+  { id: "Response Time", icon: Clock3 },
+  { id: "Team Leader", icon: Crown },
   { id: "Alerts", icon: Bell },
+  { id: "Red Zone Report", label: "Agent Profile", icon: Users },
   { id: "Talking Time", icon: Clock3 },
   { id: "Calls Tracking", icon: Headphones },
-  { id: "Awfar Kanban", icon: Layers },
+  { id: "Awfar Kanban", label: "Awfar Campaign", icon: Layers },
   { id: "Quality Evaluation", icon: ClipboardCheck },
+  { id: "Chat Evaluation", icon: MessageSquareText },
+  { id: "Quality Tracking", icon: Zap },
+  { id: "Quality Daily Tasks", icon: ClipboardList },
+  { id: "حسم", label: "Settlements", icon: Gavel },
   { id: "Coaching", icon: MessageSquareText },
+  { id: "Training", icon: GraduationCap },
   { id: "Performance", icon: Activity },
+  { id: "Reports", icon: ChartNoAxesCombined },
+  { id: "Monitoring", label: "System Monitor", icon: ShieldCheck },
+  { id: "Database", label: "Database browser", icon: Database },
+  { id: "Support", label: "Support", icon: LifeBuoy },
+  { id: "AI Support", label: "AI Support", icon: Sparkles },
   { id: "Custom KPI", icon: Target },
   { id: "Settings", icon: Settings },
 ];
 
 const rolePages = {
   Admin: allPages.map((page) => page.id),
-  Quality: ["Dashboard", "Alerts", "Quality Evaluation", "Awfar Kanban", "Coaching", "Performance", "Custom KPI", "Settings"],
-  "Team Leader": ["Dashboard", "Teams", "Employees", "Alerts", "Talking Time", "Calls Tracking", "Awfar Kanban", "Coaching", "Performance", "Custom KPI", "Settings"],
-  Manager: ["Dashboard", "Teams", "Employees", "Alerts", "Talking Time", "Calls Tracking", "Quality Evaluation", "Awfar Kanban", "Coaching", "Performance", "Custom KPI", "Settings"],
+  HR: ["Dashboard", "Teams", "Employees", "HR Report", "Response Time", "Red Zone Report", "Settings", "Support", "AI Support"],
+  Quality: ["Dashboard", "Alerts", "Red Zone Report", "Quality Evaluation", "Chat Evaluation", "Quality Tracking", "Quality Daily Tasks", "حسم", "HR Report", "Response Time", "Awfar Kanban", "Coaching", "Training", "Performance", "Reports", "Custom KPI", "Settings", "Support", "AI Support"],
+  "Team Leader": ["Dashboard", "Teams", "Employees", "Alerts", "Red Zone Report", "Response Time", "Talking Time", "Calls Tracking", "Awfar Kanban", "حسم", "Coaching", "Training", "Performance", "Reports", "Custom KPI", "Settings", "Support", "AI Support"],
+  Manager: ["Dashboard", "Teams", "Employees", "HR Report", "Team Leader", "Alerts", "Red Zone Report", "Response Time", "Talking Time", "Calls Tracking", "Quality Evaluation", "Quality Tracking", "حسم", "Awfar Kanban", "Coaching", "Training", "Performance", "Reports", "Custom KPI", "Settings", "Support", "AI Support"],
+  "Back Office": ["حسم", "Response Time", "Settings", "Support"],
+  "Back Office Manager": ["حسم", "Response Time", "Settings", "Support"],
 };
 
 const pageDetails = {
+  "Response Time": {
+    subtitle: "Review monthly response times across campaigns and employees.",
+  },
   Teams: {
     subtitle: "Manage team structure and day-to-day coverage.",
   },
+  "Red Zone Report": {
+    subtitle: "Review agent profiles and performance across the company.",
+  },
   Employees: {
     subtitle: "A clear view of every agent and their current status.",
+  },
+  Monitoring: {
+    subtitle: "Monitor application health, database performance and security events.",
+  },
+  Support: {
+    subtitle: "Send a support ticket and follow its status.",
+  },
+  "AI Support": {
+    subtitle: "Explore authorized workspace insights, performance trends, and practical coaching plans.",
+  },
+  "Team Leader": {
+    subtitle: "Review monthly team performance, document coaching, and share action plans.",
+  },
+  "Awfar Kanban": {
+    subtitle: "Review campaign assignments, contact statuses, and live totals.",
+  },
+  "Quality Daily Tasks": {
+    subtitle: "A dedicated daily workspace for the Quality team.",
+  },
+  "Chat Evaluation": {
+    subtitle: "Evaluate customer chat conversations against the team's assigned quality form.",
+  },
+  Training: {
+    subtitle: "Track trainee progress, evaluations, and training outcomes.",
+  },
+  "Custom KPI": {
+    subtitle: "Set monthly KPI targets and review weighted employee results.",
   },
   Alerts: {
     subtitle: "Items that need a closer look from your team.",
@@ -112,17 +265,53 @@ const pageDetails = {
       ["يوسف إبراهيم", "Cairo Central", "92.1%", "94.7%", "04"],
     ],
   },
+  Reports: {
+    subtitle: "Compare monthly talk time, calls, sales, and team custom KPIs.",
+  },
 };
 
-function LoginScreen({ onLogin, notice }) {
+function LoginScreen({ onLogin, notice, onThemeAppearanceChange }) {
   const [identifier, setIdentifier] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [rememberMe, setRememberMe] = useState(false);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
+  const [maintenanceMessage, setMaintenanceMessage] = useState("");
 
-  useEffect(() => { if (notice) setError(notice); }, [notice]);
+  useEffect(() => {
+    if (notice && typeof notice === "object" && notice.maintenanceReason) {
+      setMaintenanceMessage(notice.maintenanceReason);
+      setError("");
+    } else if (notice) {
+      setError(notice);
+    }
+  }, [notice]);
+
+  useEffect(() => {
+    const loginIdentifier = identifier.trim();
+    if (!loginIdentifier) return undefined;
+
+    let active = true;
+    const timeout = window.setTimeout(async () => {
+      try {
+        const result = await window.qaDesk.auth.themeAppearance(loginIdentifier);
+        if (!active) return;
+        if (!result?.ok) {
+          console.error("Could not load login theme preview:", result?.message || "Unknown error");
+          return;
+        }
+        onThemeAppearanceChange(normalizeThemeAppearance(result.appearance));
+      } catch (error) {
+        if (active) console.error("Could not load login theme preview:", error);
+      }
+    }, 250);
+
+    return () => {
+      active = false;
+      window.clearTimeout(timeout);
+    };
+  }, [identifier, onThemeAppearanceChange]);
 
   useEffect(() => {
     let active = true;
@@ -163,6 +352,10 @@ function LoginScreen({ onLogin, notice }) {
     try {
       const result = await window.qaDesk.auth.login({ identifier, password });
       if (!result.ok) {
+        if (result.maintenance) {
+          setMaintenanceMessage(result.maintenanceReason || "Workspace access is temporarily paused by an Admin.");
+          return;
+        }
         setError(result.message);
         return;
       }
@@ -193,18 +386,18 @@ function LoginScreen({ onLogin, notice }) {
 
       <div className="login-container">
         <div className="login-left-panel">
-          <div className="login-illustration">
-            <div className="illustration-circle circle-1" />
-            <div className="illustration-circle circle-2" />
-            <div className="illustration-circle circle-3" />
-          </div>
-
-          <div className="login-brand">
+          <div className="login-brand" aria-label="Northstar Quality Operations">
             <BrandMark />
             <div className="brand-text">
               <h1>Northstar</h1>
               <p>Quality Operations</p>
             </div>
+          </div>
+
+          <div className="login-identity">
+            <span className="login-eyebrow">Operations intelligence</span>
+            <h2>One workspace for quality, performance and teams.</h2>
+            <p>Sign in to manage daily operations, evaluate performance and keep every team aligned.</p>
           </div>
 
           <div className="login-features">
@@ -213,8 +406,8 @@ function LoginScreen({ onLogin, notice }) {
                 <ShieldCheck size={24} />
               </div>
               <div className="feature-content">
-                <h3>Enterprise Security</h3>
-                <p>Advanced encryption and multi-factor authentication</p>
+                <h3>Secure access</h3>
+                <p>Protected workspace authentication</p>
               </div>
             </div>
             <div className="feature-item">
@@ -222,8 +415,8 @@ function LoginScreen({ onLogin, notice }) {
                 <Activity size={24} />
               </div>
               <div className="feature-content">
-                <h3>Real-time Analytics</h3>
-                <p>Comprehensive quality monitoring and insights</p>
+                <h3>Live operations</h3>
+                <p>Clear performance and quality visibility</p>
               </div>
             </div>
             <div className="feature-item">
@@ -231,20 +424,15 @@ function LoginScreen({ onLogin, notice }) {
                 <Users size={24} />
               </div>
               <div className="feature-content">
-                <h3>Team Collaboration</h3>
-                <p>Seamless communication and workflow management</p>
+                <h3>Team control</h3>
+                <p>Structured tools for every team</p>
               </div>
             </div>
           </div>
 
-          <div className="login-testimonial">
-            <div className="testimonial-content">
-              <p>"Northstar transformed our quality operations. The insights and automation have improved our team's performance by 40%."</p>
-              <div className="testimonial-author">
-                <span className="author-name">Sarah Mitchell</span>
-                <span className="author-role">Quality Director</span>
-              </div>
-            </div>
+          <div className="login-producer">
+            <span className="login-producer-mark">D</span>
+            <span><small>POWERED BY</small><strong>BY DIAMOND ADS</strong></span>
           </div>
         </div>
 
@@ -252,11 +440,11 @@ function LoginScreen({ onLogin, notice }) {
           <div className="login-form-wrapper">
             <div className="login-header">
               <div className="header-badge">
-                <span className="badge-icon">✨</span>
-                <span>Enhanced Security</span>
+                <span className="header-badge-dot" />
+                <span>Secure workspace</span>
               </div>
-              <h2>Welcome Back</h2>
-              <p>Access your workspace and continue where you left off</p>
+              <h2>{identifier.trim() ? `Welcome ${identifier.trim()}` : "Sign in"}</h2>
+              <p>Enter your account details to continue.</p>
             </div>
 
             <form onSubmit={submit} className="login-form">
@@ -266,13 +454,19 @@ function LoginScreen({ onLogin, notice }) {
                   Username or Email
                 </label>
                 <div className="form-input-wrapper">
+                  <span className="input-icon" aria-hidden="true">
+                    <Users size={19} />
+                  </span>
                   <input
                     id="username"
                     type="text"
                     autoComplete="username"
-                    placeholder="Enter your username or email"
+                    placeholder="Username or Email"
                     value={identifier}
-                    onChange={(event) => setIdentifier(event.target.value)}
+                    onChange={(event) => {
+                      setIdentifier(event.target.value);
+                      if (!event.target.value.trim()) onThemeAppearanceChange(DEFAULT_THEME_APPEARANCE);
+                    }}
                     required
                   />
                   <div className="input-border" />
@@ -285,11 +479,14 @@ function LoginScreen({ onLogin, notice }) {
                   Password
                 </label>
                 <div className="form-input-wrapper">
+                  <span className="input-icon" aria-hidden="true">
+                    <LockKeyhole size={19} />
+                  </span>
                   <input
                     id="password"
                     type={showPassword ? "text" : "password"}
                     autoComplete="current-password"
-                    placeholder="Enter your password"
+                    placeholder="Password"
                     value={password}
                     onChange={(event) => setPassword(event.target.value)}
                     required
@@ -356,17 +553,6 @@ function LoginScreen({ onLogin, notice }) {
               </button>
             </form>
 
-            <div className="login-divider">
-              <span>Or continue with</span>
-            </div>
-
-            <div className="login-social">
-              <button type="button" className="social-btn sso-btn">
-                <ShieldCheck size={20} />
-                <span>SSO Login</span>
-              </button>
-            </div>
-
             <div className="login-footer">
               <div className="footer-security">
                 <ShieldCheck size={14} />
@@ -381,17 +567,73 @@ function LoginScreen({ onLogin, notice }) {
           </div>
         </div>
       </div>
+      {maintenanceMessage && <div className="login-maintenance-backdrop"><section className="login-maintenance-dialog" role="dialog" aria-modal="true" aria-labelledby="login-maintenance-title" aria-describedby="login-maintenance-description">
+        <div className="login-maintenance-icon"><Activity size={23} /></div>
+        <span className="login-maintenance-eyebrow">WORKSPACE NOTICE</span>
+        <h2 id="login-maintenance-title">Access temporarily paused</h2>
+        <p id="login-maintenance-description">{maintenanceMessage}</p>
+        <small>Please try again later or contact your administrator.</small>
+        <button type="button" onClick={() => setMaintenanceMessage("")}>Understood</button>
+      </section></div>}
     </main>
   );
 }
 
 function BrandMark() {
+  return <img className="brand-mark" src={starLogo} alt="" aria-hidden="true" />;
+}
+
+function WindowTitleBar() {
+  const controls = window.qaDesk?.windowControls;
+  const [maximized, setMaximized] = useState(false);
+
+  useEffect(() => {
+    if (!controls) return undefined;
+    let active = true;
+    const unsubscribe = controls.onMaximizedChange(setMaximized);
+    controls.isMaximized()
+      .then((value) => {
+        if (active) setMaximized(Boolean(value));
+      })
+      .catch((error) => console.error("Could not read the window state:", error));
+
+    return () => {
+      active = false;
+      unsubscribe();
+    };
+  }, []);
+
+  if (!controls) return null;
+
   return (
-    <span className="brand-mark" aria-hidden="true">
-      <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-        <path d="M12 2L15.09 8.26L22 9.27L17 14.14L18.18 21.02L12 17.77L5.82 21.02L7 14.14L2 9.27L8.91 8.26L12 2Z" fill="currentColor"/>
-      </svg>
-    </span>
+    <header className="window-titlebar">
+      <div
+        className="window-titlebar-drag"
+        onDoubleClick={controls.toggleMaximize}
+        title="Northstar Quality Operations"
+      >
+        <BrandMark />
+        <span className="window-titlebar-name">Northstar</span>
+        <span className="window-titlebar-divider" />
+        <span className="window-titlebar-subtitle">Quality Operations</span>
+      </div>
+      <div className="window-titlebar-controls">
+        <button type="button" aria-label="Minimize window" title="Minimize" onClick={controls.minimize}>
+          <Minus size={15} />
+        </button>
+        <button
+          type="button"
+          aria-label={maximized ? "Restore window" : "Maximize window"}
+          title={maximized ? "Restore" : "Maximize"}
+          onClick={controls.toggleMaximize}
+        >
+          {maximized ? <Copy size={12} /> : <Square size={12} />}
+        </button>
+        <button type="button" className="window-titlebar-close" aria-label="Close window" title="Close" onClick={controls.close}>
+          <X size={15} />
+        </button>
+      </div>
+    </header>
   );
 }
 
@@ -419,6 +661,14 @@ class PageErrorBoundary extends Component {
     console.error("Page render failed:", error);
     console.error("Error stack:", error.stack);
     console.error("Component stack:", errorInfo.componentStack);
+    const report = window.qaDesk?.monitoring?.report;
+    if (report) {
+      void report({ message: `Page render failed: ${error.message || "Unknown renderer error"}` })
+        .then((result) => {
+          if (!result?.ok) console.error("Could not add page error to monitoring history:", result?.message);
+        })
+        .catch((reportError) => console.error("Could not add page error to monitoring history:", reportError));
+    }
   }
 
   render() {
@@ -429,22 +679,48 @@ class PageErrorBoundary extends Component {
   }
 }
 
-function PageContent({ page, user, can, onUserUpdate, theme, onThemeChange }) {
+function PageLoading() {
+  return <section className="route-loading" role="status" aria-live="polite">
+    <span className="route-loading-spinner" />
+    <span>Loading page...</span>
+  </section>;
+}
+
+function PageContent({ page, user, can, onNavigate, onUserUpdate, theme, onThemeChange, themeAppearance, onThemeAppearanceChange, onAlertsCountUpdate, onOpenAgentProfile, onOpenEmployeeEvaluations, onViewEmployeeDetails, initialProfileEmployee, onProfileClose, initialEvaluationTarget, onEvaluationTargetConsumed, initialEmployeeDetailsId, onEmployeeDetailsConsumed }) {
   const [query, setQuery] = useState("");
   const [notice, setNotice] = useState("");
 
   if (page === "Teams") return <TeamsPage canManage={can("canManageTeams")} user={user} />;
-  if (page === "Employees") return <div className="content-area"><EmployeesPage canManage={can("canManageEmployees")} user={user} /></div>;
-  if (page === "Alerts") return <AlertsPage />;
+  if (page === "Employees") return <div className="content-area"><EmployeesPage canManage={can("canManageEmployees")} user={user} initialEmployeeId={initialEmployeeDetailsId} onInitialEmployeeConsumed={onEmployeeDetailsConsumed} /></div>;
+  if (page === "Alerts") return <AlertsPage onAlertsCountUpdate={onAlertsCountUpdate} />;
+  if (page === "Red Zone Report") return <RedZoneReportPage user={user} />;
   if (page === "Talking Time") return <TalkingTimePage canEdit={can("canEditTalkingTime")} user={user} />;
   if (page === "Calls Tracking") return <CallsTrackingPage canEdit={can("canEditCalls")} user={user} />;
   if (page === "Awfar Kanban") return <AwfarKanbanPage user={user} />;
-  if (page === "Quality Evaluation") return <QualityEvaluationPage evaluatorId={user.id} canEditSales={can("canEditSales")} canEvaluate={can("canEvaluate")} canManageEmployees={can("canManageEmployees")} user={user} />;
+  if (page === "Quality Evaluation") return <QualityEvaluationPage evaluatorId={user.id} canEditSales={can("canEditSales")} canEvaluate={can("canEvaluate")} canViewQualityEvaluation={can("canViewQualityEvaluation")} canManageEmployees={can("canManageEmployees")} user={user} initialEmployeeId={initialEvaluationTarget?.employeeId} initialMonth={initialEvaluationTarget?.month} onInitialTargetConsumed={onEvaluationTargetConsumed} />;
+  if (page === "Chat Evaluation") return <ChatEvaluationPage user={user} canEvaluate={can("canEvaluate")} />;
+  if (page === "Quality Tracking") return <QualityTrackingPage user={user} />;
+  if (page === "Quality Daily Tasks") return <QualityDailyTasksPage user={user} onNavigate={onNavigate} />;
+  if (page === "حسم") return <HesmPage user={user} />;
   if (page === "Coaching") return <CoachingPage user={user} />;
+  if (page === "Training") return <TrainingPage canManageEmployees={can("canManageEmployees")} canEvaluate={can("canEvaluate")} />;
+  if (page === "Monitoring") return <MonitoringPage />;
+  if (page === "Database") return user.role === "Admin" ? <DatabaseBrowserPage /> : null;
+  if (page === "Support") return <SupportPage user={user} />;
+  if (page === "AI Support") return <AiSupportPage user={user} />;
+  if (page === "Team Leader") return <TeamLeaderPage />;
   if (page === "Custom KPI") return <CustomKpiPage user={user} />;
+  if (page === "HR Report") return <HrReportPage />;
+  if (page === "Response Time") return <ResponseTimePage />;
   if (page === "Performance") return <PerformancePage user={user} />;
-  if (page === "Dashboard") return <DashboardPage user={user} can={can} />;
-  if (page === "Settings") return <SettingsPage user={user} onUserUpdate={onUserUpdate} theme={theme} onThemeChange={onThemeChange} />;
+  if (page === "Reports") return <ReportsPage />;
+  if (page === "Dashboard") return <>
+    <DashboardPage user={user} can={can} onOpenAgentProfile={onOpenAgentProfile} onOpenEmployeeEvaluations={onOpenEmployeeEvaluations} onViewEmployeeDetails={onViewEmployeeDetails} />
+    {initialProfileEmployee && <Suspense fallback={null}>
+      <RedZoneReportPage user={user} profileOnly initialProfileEmployee={initialProfileEmployee} onProfileClose={onProfileClose} />
+    </Suspense>}
+  </>;
+  if (page === "Settings") return <SettingsPage user={user} onUserUpdate={onUserUpdate} theme={theme} onThemeChange={onThemeChange} themeAppearance={themeAppearance} onThemeAppearanceChange={onThemeAppearanceChange} />;
 
   const details = pageDetails[page];
   if (!details) return null;
@@ -459,36 +735,261 @@ function PageContent({ page, user, can, onUserUpdate, theme, onThemeChange }) {
   </section>;
 }
 
+function getReleaseNoteLines(releaseNotes) {
+  const notes = Array.isArray(releaseNotes)
+    ? releaseNotes.map((entry) => typeof entry === "string" ? entry : entry?.note || "")
+    : [releaseNotes || ""];
+  return notes
+    .flatMap((note) => String(note).split(/\r?\n/))
+    .map((line) => line
+      .replace(/^\s{0,3}#{1,6}\s*/, "")
+      .replace(/^\s*[-*+]\s+/, "")
+      .replace(/^\s*\d+[.)]\s+/, "")
+      .trim())
+    .filter((line) => !/^release v\d/i.test(line))
+    .filter(Boolean);
+}
+
+function GlobalUpdateNotification({ status, info, progress, error, reminderCount, releaseNotes, onInstall, onRetry }) {
+  if (!["available", "downloading", "downloaded", "error"].includes(status)) return null;
+
+  const isDownloaded = status === "downloaded";
+  const isError = status === "error";
+  const finalReminder = reminderCount >= 5;
+  const title = isDownloaded
+    ? `Restart required${info?.version ? ` · v${info.version}` : ""}`
+    : isError
+      ? "Automatic update problem"
+      : `New update${info?.version ? ` · v${info.version}` : ""}`;
+  const message = isDownloaded
+    ? finalReminder
+      ? "Final reminder (5 of 5). The update will install and restart automatically in 10 minutes."
+      : `Reminder ${Math.max(1, reminderCount)} of 5. Restart to install now; otherwise, this reminder returns every 10 minutes and the update installs after the fifth reminder.`
+    : isError
+      ? "The update could not be checked or downloaded. Try again."
+      : status === "downloading"
+        ? `The update is downloading automatically (${progress}% complete).`
+        : "An update is available and will download automatically.";
+
+  return <div key={`${status}-${isDownloaded ? reminderCount : ""}`} className={`global-update-notification${isError ? " is-error" : ""}`} role={isDownloaded || isError ? "alert" : "status"} aria-live={isDownloaded || isError ? "assertive" : "polite"}>
+    <div className="global-update-notification-content">
+      <CloudDownload size={20} />
+      <div className="global-update-copy">
+        <strong>{title}</strong>
+        <small>{message}</small>
+        {isDownloaded && (releaseNotes.length > 0
+          ? <ul className="global-update-release-notes">
+            {releaseNotes.slice(0, 3).map((note, index) => <li key={`${index}-${note}`}>{note}</li>)}
+            {releaseNotes.length > 3 && <li><details>
+              <summary>Show {releaseNotes.length - 3} more updates</summary>
+              <ul>{releaseNotes.slice(3).map((note, index) => <li key={`${index + 3}-${note}`}>{note}</li>)}</ul>
+            </details></li>}
+          </ul>
+          : <small className="global-update-notes-missing">Release notes were not included with this update.</small>)}
+        {error && <small className="global-update-error">{error}</small>}
+      </div>
+      <div className="global-update-notification-actions">
+        {isDownloaded && <button type="button" className="global-update-action" onClick={onInstall}>Restart and install</button>}
+        {isError && <button type="button" className="global-update-action" onClick={onRetry}>Try again</button>}
+      </div>
+    </div>
+  </div>;
+}
+
+const themeAppearanceStorageKey = "qa-theme-appearance";
+
+function getStoredThemeAppearance() {
+  try {
+    const storedAppearance = window.localStorage.getItem(themeAppearanceStorageKey);
+    return storedAppearance
+      ? normalizeThemeAppearance(JSON.parse(storedAppearance))
+      : DEFAULT_THEME_APPEARANCE;
+  } catch (error) {
+    console.error("Could not load saved workspace colors:", error);
+    return DEFAULT_THEME_APPEARANCE;
+  }
+}
+
 function App() {
   const [user, setUser] = useState(null);
   const [accessNotice, setAccessNotice] = useState("");
   const [page, setPage] = useState("Dashboard");
+  const [initialProfileEmployee, setInitialProfileEmployee] = useState(null);
+  const [initialEvaluationTarget, setInitialEvaluationTarget] = useState(null);
+  const [initialEmployeeDetailsId, setInitialEmployeeDetailsId] = useState("");
   const [theme, setTheme] = useState(() => window.localStorage.getItem("qa-theme") === "dark" ? "dark" : "light");
+  const [themeAppearance, setThemeAppearance] = useState(getStoredThemeAppearance);
   const [menuOpen, setMenuOpen] = useState(false);
-  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(true);
+  const [sidebarWidth, setSidebarWidth] = useState(() => {
+    const storedWidth = window.localStorage.getItem(SIDEBAR_WIDTH_STORAGE_KEY);
+    const parsedWidth = Number(storedWidth);
+    return storedWidth && Number.isFinite(parsedWidth)
+      ? clampSidebarWidth(parsedWidth)
+      : DEFAULT_SIDEBAR_WIDTH;
+  });
+  const [sidebarResizing, setSidebarResizing] = useState(false);
+  const [sidebarSearch, setSidebarSearch] = useState("");
+  const [collapsedNavSections, setCollapsedNavSections] = useState({});
+  const appShellRef = useRef(null);
+  const sidebarRef = useRef(null);
+  const sidebarResizeStart = useRef(null);
+  const sidebarSearchInput = useRef(null);
   const [search, setSearch] = useState("");
   const [globalResults, setGlobalResults] = useState([]);
   const [globalSearchOpen, setGlobalSearchOpen] = useState(false);
   const [globalSearchLoading, setGlobalSearchLoading] = useState(false);
   const [updateStatus, setUpdateStatus] = useState(null);
-  const [updateDismissed, setUpdateDismissed] = useState(false);
+  const [updateInfo, setUpdateInfo] = useState(null);
+  const [updateProgress, setUpdateProgress] = useState(0);
+  const [updateError, setUpdateError] = useState("");
+  const [updateReminderCount, setUpdateReminderCount] = useState(0);
+  const [pageRefreshKey, setPageRefreshKey] = useState(0);
+  const [pageRefreshing, setPageRefreshing] = useState(false);
+  const [pageRefreshError, setPageRefreshError] = useState("");
   const [appVersion, setAppVersion] = useState("");
+  const [alertsCount, setAlertsCount] = useState(0);
+  const [openSettlementsCount, setOpenSettlementsCount] = useState(0);
+  const [updateAlertsCount, setUpdateAlertsCount] = useState(null);
+  const [notifications, setNotifications] = useState([]);
+  const [unreadNotifications, setUnreadNotifications] = useState(0);
+  const [notificationsOpen, setNotificationsOpen] = useState(false);
+  const idleTimer = useRef(null);
   const requestedPages = Array.isArray(user?.permissions?.pages) ? user.permissions.pages : null;
   const allowedPages = useMemo(() => {
-    const pages = user?.role === "Admin"
+    const assignedPages = user?.role === "Admin"
       ? allPages.map((item) => item.id)
       : requestedPages || rolePages[user?.role] || [];
-    return pages.includes("Awfar Kanban") && !pages.includes("Settings")
+    let pages = user?.role === "Admin"
+      ? assignedPages
+      : assignedPages.filter((pageId) => pageId !== "Monitoring");
+    if (user?.role !== "Admin" && user?.permissions?.responseTimePageConfigured !== true) {
+      pages = pages.includes("Response Time") ? pages : [...pages, "Response Time"];
+    }
+    if (user?.role === "Quality" && user?.permissions?.qualityDailyTasksPageConfigured !== true) {
+      pages = pages.includes("Quality Daily Tasks") ? pages : [...pages, "Quality Daily Tasks"];
+    }
+    if (user?.role === "Quality" && user?.permissions?.chatEvaluationPageConfigured !== true) {
+      pages = pages.includes("Chat Evaluation") ? pages : [...pages, "Chat Evaluation"];
+    }
+    const pagesWithSettings = pages.includes("Awfar Kanban") && !pages.includes("Settings")
       ? [...pages, "Settings"]
       : pages;
-  }, [user?.role, requestedPages]);
+    const pagesWithSupport = pagesWithSettings.includes("Support")
+      ? pagesWithSettings
+      : [...pagesWithSettings, "Support"];
+    if (user?.role === "Admin" || user?.role === "Manager") {
+      return pagesWithSupport.includes("Team Leader")
+        ? pagesWithSupport
+        : [...pagesWithSupport, "Team Leader"];
+    }
+    return pagesWithSupport.filter((pageId) => pageId !== "Team Leader");
+  }, [user?.role, requestedPages, user?.permissions?.qualityDailyTasksPageConfigured, user?.permissions?.chatEvaluationPageConfigured]);
   const can = (permission) => user?.role === "Admin" || user?.permissions?.[permission] === true;
+  const previewLoginThemeAppearance = useCallback((appearance) => {
+    setThemeAppearance(normalizeThemeAppearance(appearance));
+  }, []);
   const visiblePages = useMemo(() => allPages.filter((item) => allowedPages.includes(item.id)), [allowedPages]);
+  const currentPage = allowedPages.includes(page) ? page : allowedPages[0];
+  const clearInitialProfileEmployee = useCallback(() => setInitialProfileEmployee(null), []);
+  const clearInitialEvaluationTarget = useCallback(() => setInitialEvaluationTarget(null), []);
+  const clearInitialEmployeeDetails = useCallback(() => setInitialEmployeeDetailsId(""), []);
+
+  useLayoutEffect(() => {
+    window.qaDesk?.pageCache?.setPage(currentPage);
+  }, [currentPage, user?.id]);
 
   useEffect(() => {
+    if (currentPage !== "Dashboard" || !sidebarRef.current) return undefined;
+    const sidebar = sidebarRef.current;
+
+    const forwardWheelToDashboard = (event) => {
+      if (event.ctrlKey || event.shiftKey || !event.deltaY) return;
+      const nav = event.target instanceof Element
+        ? event.target.closest(".main-nav")
+        : null;
+      if (nav) {
+        const navMaxScroll = nav.scrollHeight - nav.clientHeight;
+        const navCanScroll = event.deltaY < 0
+          ? nav.scrollTop > 0
+          : nav.scrollTop < navMaxScroll - 1;
+        if (navCanScroll) return;
+      }
+
+      const dashboard = document.querySelector(".dashboard-page");
+      if (!dashboard) return;
+      const delta = event.deltaMode === WheelEvent.DOM_DELTA_LINE
+        ? event.deltaY * 16
+        : event.deltaMode === WheelEvent.DOM_DELTA_PAGE
+          ? event.deltaY * dashboard.clientHeight
+          : event.deltaY;
+      const maxScroll = dashboard.scrollHeight - dashboard.clientHeight;
+      const nextScrollTop = Math.min(maxScroll, Math.max(0, dashboard.scrollTop + delta));
+      if (nextScrollTop === dashboard.scrollTop) return;
+      dashboard.scrollTop = nextScrollTop;
+      event.preventDefault();
+    };
+
+    sidebar.addEventListener("wheel", forwardWheelToDashboard, { passive: false });
+    return () => sidebar.removeEventListener("wheel", forwardWheelToDashboard);
+  }, [currentPage]);
+
+  useEffect(() => {
+    document.documentElement.dataset.theme = theme;
     document.body.dataset.theme = theme;
     window.localStorage.setItem("qa-theme", theme);
   }, [theme]);
+
+  useEffect(() => {
+    if (!user?.id) return;
+    const savedAppearance = normalizeThemeAppearance(user.themeAppearance);
+    setThemeAppearance(savedAppearance);
+    try {
+      window.localStorage.setItem(themeAppearanceStorageKey, JSON.stringify(savedAppearance));
+    } catch (error) {
+      console.error("Could not save workspace colors on this device:", error);
+    }
+  }, [user?.id, user?.themeAppearance]);
+
+  useLayoutEffect(() => {
+    const root = document.documentElement;
+    const color = themeAppearance.color.slice(1);
+    const accentRgb = [0, 2, 4]
+      .map((offset) => Number.parseInt(color.slice(offset, offset + 2), 16))
+      .join(", ");
+    root.style.setProperty("--workspace-accent", themeAppearance.color);
+    root.style.setProperty("--workspace-accent-rgb", accentRgb);
+    root.style.setProperty("--workspace-shade", String(1 + themeAppearance.shade / 100));
+    root.style.setProperty("--workspace-opacity", String(themeAppearance.opacity));
+  }, [themeAppearance]);
+
+  useEffect(() => {
+    if (!user?.id) return undefined;
+    const report = (message) => {
+      const reporter = window.qaDesk?.monitoring?.report;
+      if (!reporter) return;
+      void reporter({ message })
+        .then((result) => {
+          if (!result?.ok) console.error("Could not add renderer error to monitoring history:", result?.message);
+        })
+        .catch((error) => console.error("Could not add renderer error to monitoring history:", error));
+    };
+    const handleError = (event) => report(`Renderer error: ${event.message || "Unknown error"}`);
+    const handleRejection = (event) => {
+      const reason = event.reason;
+      const message = typeof reason?.message === "string"
+        ? reason.message
+        : typeof reason === "string" ? reason : "Unhandled promise rejection";
+      report(`Unhandled renderer rejection: ${message}`);
+    };
+
+    window.addEventListener("error", handleError);
+    window.addEventListener("unhandledrejection", handleRejection);
+    return () => {
+      window.removeEventListener("error", handleError);
+      window.removeEventListener("unhandledrejection", handleRejection);
+    };
+  }, [user?.id]);
 
   useEffect(() => {
     window.qaDesk?.updater?.getVersion?.().then((result) => {
@@ -499,6 +1000,74 @@ function App() {
   }, []);
 
   useEffect(() => {
+    const loadAlertsCount = async () => {
+      try {
+        const result = await window.qaDesk?.alerts?.getCount?.({ months: 3 });
+        if (result?.ok) {
+          setAlertsCount(result.count);
+        }
+      } catch {
+        setAlertsCount(0);
+      }
+    };
+    void loadAlertsCount();
+  }, []);
+
+  const canViewSettlements = allowedPages.includes("حسم");
+  useEffect(() => {
+    if (!user?.id || !canViewSettlements) {
+      setOpenSettlementsCount(0);
+      return undefined;
+    }
+
+    let active = true;
+    const loadOpenSettlementsCount = async () => {
+      try {
+        const result = await window.qaDesk?.hesm?.openCount?.();
+        if (!result?.ok) throw new Error(result?.message || "Open settlements could not be counted.");
+        if (active) setOpenSettlementsCount(Number(result.count) || 0);
+      } catch (error) {
+        if (active) console.error("Could not load open settlements count:", error);
+      }
+    };
+
+    void loadOpenSettlementsCount();
+    const interval = window.setInterval(() => void loadOpenSettlementsCount(), 30000);
+    return () => {
+      active = false;
+      window.clearInterval(interval);
+    };
+  }, [user?.id, canViewSettlements]);
+
+  useEffect(() => {
+    if (!user?.id) return undefined;
+    let active = true;
+    const loadNotifications = async () => {
+      try {
+        const result = await window.qaDesk?.notifications?.list?.({ userId: user.id });
+        if (active && result?.ok) {
+          setNotifications(result.notifications || []);
+          setUnreadNotifications(result.unreadCount || 0);
+        }
+      } catch (error) {
+        console.error("Could not load notifications:", error);
+      }
+    };
+    void loadNotifications();
+    const interval = window.setInterval(() => { void loadNotifications(); }, 10_000);
+    const unsubscribe = window.qaDesk?.notifications?.onNew?.(({ recipientId, notification }) => {
+      if (recipientId !== String(user.id)) return;
+      setNotifications((current) => [notification, ...current.filter((item) => item.id !== notification.id)].slice(0, 100));
+      setUnreadNotifications((count) => count + 1);
+    });
+    return () => {
+      active = false;
+      window.clearInterval(interval);
+      unsubscribe?.();
+    };
+  }, [user?.id]);
+
+  useEffect(() => {
     if (!user?.id || !window.qaDesk?.settings?.heartbeat) return undefined;
     let active = true;
     async function heartbeat() {
@@ -506,10 +1075,17 @@ function App() {
         const result = await window.qaDesk.settings.heartbeat(user.id);
         if (!active) return;
         if (result.maintenance) {
-          setAccessNotice("Workspace access is temporarily paused by an Admin.");
+          setAccessNotice({
+            maintenanceReason: result.maintenanceReason || "Workspace access is temporarily paused by an Admin.",
+          });
+          setUser(null);
+        } else if (result.deviceApprovalRequired) {
+          setAccessNotice(result.message || "This device is waiting for Admin approval.");
           setUser(null);
         } else if (result.inactive) {
-          setAccessNotice("This account is no longer active. Contact an Admin.");
+          setAccessNotice(result.accountInactive
+            ? "This account is no longer active. Contact an Admin."
+            : "Your session has ended. Please sign in again.");
           setUser(null);
         } else if (result.permissions) {
           setUser((current) => current?.id === user.id ? { ...current, permissions: result.permissions } : current);
@@ -524,18 +1100,100 @@ function App() {
   }, [user?.id]);
 
   useEffect(() => {
-    if (!window.qaDesk?.updater?.onUpdateStatus) return undefined;
-    const listener = (data) => {
-      setUpdateStatus(data.status);
-      if (data.status === "available" || data.status === "downloaded") {
-        setUpdateDismissed(false);
-      }
+    if (!user?.id || !currentPage || !window.qaDesk?.monitoring?.trackPage) return undefined;
+    let active = true;
+    window.qaDesk.monitoring.trackPage({ page: currentPage })
+      .then((result) => {
+        if (active && !result?.ok) console.error("Could not record page activity:", result?.message);
+      })
+      .catch((error) => {
+        if (active) console.error("Could not record page activity:", error);
+      });
+    return () => { active = false; };
+  }, [user?.id, currentPage]);
+
+  useEffect(() => {
+    if (!user?.id) return undefined;
+
+    const INACTIVITY_TIMEOUT = 30 * 60 * 1000;
+
+    const resetTimer = () => {
+      if (idleTimer.current) window.clearTimeout(idleTimer.current);
+      idleTimer.current = window.setTimeout(() => {
+        void window.qaDesk.settings.logout(user.id);
+        setUser(null);
+      }, INACTIVITY_TIMEOUT);
     };
-    window.qaDesk.updater.onUpdateStatus(listener);
+
+    const activityEvents = [
+      "mousemove",
+      "mousedown",
+      "keydown",
+      "scroll",
+      "touchstart",
+      "click",
+    ];
+
+    activityEvents.forEach((event) => {
+      window.addEventListener(event, resetTimer);
+    });
+
+    resetTimer();
+
     return () => {
-      window.qaDesk.updater.onUpdateStatus(null);
+      if (idleTimer.current) window.clearTimeout(idleTimer.current);
+      activityEvents.forEach((event) => {
+        window.removeEventListener(event, resetTimer);
+      });
     };
+  }, [user?.id]);
+
+  useEffect(() => {
+    if (!window.qaDesk?.updater?.onUpdateStatus) return undefined;
+    const applyUpdateStatus = (data) => {
+      if (!data) return;
+      setUpdateStatus(data.status);
+      if (data.info) setUpdateInfo(data.info);
+      if (data.progress) setUpdateProgress(Math.round(Number(data.progress.percent) || 0));
+      if (Number.isInteger(data.reminderCount)) setUpdateReminderCount(data.reminderCount);
+      setUpdateError(data.error || "");
+    };
+    const unsubscribe = window.qaDesk.updater.onUpdateStatus(applyUpdateStatus);
+    void window.qaDesk.updater.getStatus().then((result) => {
+      if (result?.ok) applyUpdateStatus(result.status);
+    }).catch((error) => console.error("Could not load current update status:", error));
+    return typeof unsubscribe === "function" ? unsubscribe : undefined;
   }, []);
+
+  async function installDownloadedUpdate() {
+    setUpdateError("");
+    try {
+      const result = await window.qaDesk?.updater?.install();
+      if (!result?.ok) setUpdateError(result?.message || "Could not install the update.");
+    } catch (error) {
+      console.error("Could not install the update:", error);
+      setUpdateError(error.message || "Could not install the update.");
+    }
+  }
+
+  async function retryUpdateCheck() {
+    setUpdateError("");
+    try {
+      const result = await window.qaDesk?.updater?.check();
+      if (!result?.ok) {
+        setUpdateStatus("error");
+        setUpdateError(result?.message || "Could not check for updates.");
+      } else if (result?.status) {
+        setUpdateStatus(result.status.status);
+        setUpdateInfo(result.status.info || null);
+        setUpdateReminderCount(result.status.reminderCount || 0);
+      }
+    } catch (error) {
+      console.error("Could not check for updates:", error);
+      setUpdateStatus("error");
+      setUpdateError(error.message || "Could not check for updates.");
+    }
+  }
 
   useEffect(() => {
     const query = search.trim().toLocaleLowerCase();
@@ -550,8 +1208,8 @@ function App() {
       setGlobalSearchLoading(true);
       const results = [];
       for (const item of visiblePages) {
-        if (item.id.toLocaleLowerCase().includes(query)) {
-          results.push({ type: "page", title: item.id, detail: "Open page", pageId: item.id });
+        if ([item.label, item.id].filter(Boolean).some((value) => value.toLocaleLowerCase().includes(query))) {
+          results.push({ type: "page", title: item.label || item.id, detail: "Open page", pageId: item.id });
         }
       }
 
@@ -585,7 +1243,8 @@ function App() {
         if (!allowedPages.includes(pageId) || !details.rows) continue;
         for (const row of details.rows) {
           if (!row.some((value) => String(value).toLocaleLowerCase().includes(query))) continue;
-          results.push({ type: "record", title: row[0], detail: `${pageId} · ${row.slice(1, 3).join(" · ")}`, pageId });
+          const rowSlice = row.slice(1, 3);
+          results.push({ type: "record", title: row[0], detail: `${pageId} · ${Array.isArray(rowSlice) ? rowSlice.join(" · ") : ""}`, pageId });
         }
       }
 
@@ -601,12 +1260,47 @@ function App() {
     };
   }, [search, visiblePages, allowedPages]);
 
-  if (!user) return <LoginScreen notice={accessNotice} onLogin={(signedInUser) => { setAccessNotice(""); setUser(signedInUser); setPage("Dashboard"); }} />;
+  const releaseNoteLines = getReleaseNoteLines(updateInfo?.releaseNotes);
+  const updateNotificationProps = {
+    status: updateStatus,
+    info: updateInfo,
+    progress: updateProgress,
+    error: updateError,
+    reminderCount: updateReminderCount,
+    releaseNotes: releaseNoteLines,
+    onInstall: () => void installDownloadedUpdate(),
+    onRetry: () => void retryUpdateCheck(),
+  };
 
-  const currentPage = allowedPages.includes(page) ? page : allowedPages[0];
-  const heading = currentPage === "Dashboard" ? "Good morning" : currentPage;
+  if (!user) return <>
+    <WindowTitleBar />
+    <LoginScreen notice={accessNotice} onLogin={(signedInUser) => { setAccessNotice(""); setUser(signedInUser); setPage("Dashboard"); }} onThemeAppearanceChange={previewLoginThemeAppearance} />
+    <GlobalUpdateNotification {...updateNotificationProps} />
+  </>;
+
+  const currentPageLabel = allPages.find((item) => item.id === currentPage)?.label || currentPage;
+  const heading = currentPage === "Dashboard" ? "Good morning" : currentPageLabel;
   const subheading = currentPage === "Dashboard" ? "Here's what's happening across your teams today." : currentPage === "Coaching" ? "Document coaching conversations and follow-up plans for your teams." : pageDetails[currentPage]?.subtitle || "Manage your workspace preferences.";
-  const initials = user.name.split(/\s+/).slice(0, 2).map((part) => part[0]).join("").toUpperCase();
+  const initials = (user.name || "").split(/\s+/).slice(0, 2).map((part) => part[0]).join("").toUpperCase();
+  const normalizedSidebarSearch = sidebarSearch.trim().toLocaleLowerCase();
+  const navigationSections = [
+    { label: "Overview", pages: ["Dashboard"] },
+    { label: "People", pages: ["Teams", "Employees", "HR Report", "Team Leader"] },
+    { label: "Operations", pages: ["Alerts", "Red Zone Report", "Response Time", "Talking Time", "Calls Tracking"] },
+    { label: "Quality", pages: ["Quality Evaluation", "Chat Evaluation", "Quality Tracking", "Quality Daily Tasks", "حسم", "Awfar Kanban", "Coaching", "Training"] },
+    { label: "Insights", pages: ["Performance", "Reports", "Custom KPI"] },
+    { label: "Tools", pages: ["AI Support", "Monitoring", "Database", "Support"] },
+    { label: "Workspace", pages: ["Settings"] },
+  ].map((section, index) => ({
+    ...section,
+    id: `navigation-section-${index}`,
+    items: visiblePages
+      .filter((item) => section.pages.includes(item.id))
+      .sort((a, b) => section.pages.indexOf(a.id) - section.pages.indexOf(b.id))
+      .filter((item) => !normalizedSidebarSearch
+        || section.label.toLocaleLowerCase().includes(normalizedSidebarSearch)
+        || [item.label, item.id].filter(Boolean).some((value) => value.toLocaleLowerCase().includes(normalizedSidebarSearch))),
+  })).filter((section) => section.items.length > 0);
 
   function openGlobalResult(result) {
     if (!allowedPages.includes(result.pageId)) return;
@@ -616,47 +1310,343 @@ function App() {
     setMenuOpen(false);
   }
 
-  return <div className={`app-shell ${sidebarCollapsed ? "sidebar-collapsed" : ""}`} data-theme={theme}>
-    <aside className={`sidebar ${menuOpen ? "open" : ""}`}>
-      <div className="sidebar-brand"><BrandMark /><span className="sidebar-brand-name">Northstar</span><button className="sidebar-collapse-button" onClick={() => setSidebarCollapsed((collapsed) => !collapsed)} aria-label={sidebarCollapsed ? "Expand sidebar" : "Collapse sidebar"} title={sidebarCollapsed ? "Expand sidebar" : "Collapse sidebar"}>{sidebarCollapsed ? <PanelLeftOpen size={17} /> : <PanelLeftClose size={17} />}</button><button className="mobile-close" onClick={() => setMenuOpen(false)} aria-label="Close menu"><X size={18} /></button></div>
-      <div className="workspace-switcher"><span className="workspace-symbol">N</span><span className="workspace-name"><strong>Northstar Ops</strong><small>Quality workspace</small></span></div>
-      <div className="nav-label">WORKSPACE</div>
-      <nav className="main-nav" aria-label="Main navigation">{visiblePages.map(({ id, icon: Icon }) => <button className={`nav-item ${currentPage === id ? "active" : ""}`} key={id} title={sidebarCollapsed ? id : undefined} onClick={() => { setPage(id); setMenuOpen(false); }}><Icon size={17} strokeWidth={1.8} /><span>{id}</span>{id === "Alerts" && <i className="nav-count">3</i>}</button>)}</nav>
-      <div className="sidebar-bottom"><div className="sidebar-account"><span className="avatar">{initials}</span><span className="account-copy"><strong>{user.name}</strong><small>{user.role}</small>{appVersion && <small className="version-tag">v{appVersion}</small>}</span><button className="logout-button" title="Sign out" onClick={() => { void window.qaDesk.settings.logout(user.id); setUser(null); }}><LogOut size={16} /></button></div></div>
+  function openAgentProfile(employee) {
+    if (!allowedPages.includes("Red Zone Report")) return;
+    setInitialProfileEmployee(employee);
+  }
+
+  function openEmployeeEvaluations(employee, month) {
+    if (!allowedPages.includes("Quality Evaluation")) return;
+    setInitialEvaluationTarget({ employeeId: String(employee.id), month });
+    setPage("Quality Evaluation");
+    setMenuOpen(false);
+  }
+
+  function viewEmployeeDetails(employee) {
+    if (!allowedPages.includes("Employees")) return;
+    setInitialEmployeeDetailsId(String(employee.id));
+    setPage("Employees");
+    setMenuOpen(false);
+  }
+
+  async function markNotificationRead(notification) {
+    if (!notification?.read) {
+      await window.qaDesk?.notifications?.markRead?.({ userId: user.id, notificationId: notification.id });
+      setNotifications((current) => current.map((item) => item.id === notification.id ? { ...item, read: true } : item));
+      setUnreadNotifications((count) => Math.max(0, count - 1));
+    }
+  }
+
+  async function markAllNotificationsRead() {
+    await window.qaDesk?.notifications?.markRead?.({ userId: user.id });
+    setNotifications((current) => current.map((item) => ({ ...item, read: true })));
+    setUnreadNotifications(0);
+  }
+
+  async function testLiveNotification() {
+    try {
+      const result = await window.qaDesk?.notifications?.test?.();
+      if (!result?.ok) {
+        console.error("Notification test failed:", result?.message);
+      }
+    } catch (error) {
+      console.error("Notification test failed:", error);
+    }
+  }
+
+  async function deleteNotification(notificationId) {
+    await window.qaDesk?.notifications?.delete?.({ userId: user.id, notificationId });
+    setNotifications((current) => {
+      const removed = current.find((item) => item.id === notificationId);
+      if (removed && !removed.read) setUnreadNotifications((count) => Math.max(0, count - 1));
+      return current.filter((item) => item.id !== notificationId);
+    });
+  }
+
+  async function deleteAllNotifications() {
+    if (!notifications.length || !window.confirm("Delete all notifications?")) return;
+    try {
+      const result = await window.qaDesk?.notifications?.deleteAll?.({ userId: user.id });
+      if (!result?.ok) throw new Error(result?.message || "Notifications could not be deleted.");
+      setNotifications([]);
+      setUnreadNotifications(0);
+    } catch (error) {
+      console.error("Could not delete all notifications:", error);
+    }
+  }
+
+  async function refreshCurrentPage() {
+    setPageRefreshing(true);
+    setPageRefreshError("");
+    try {
+      const result = await window.qaDesk?.pageCache?.refreshPage(currentPage);
+      if (!result?.ok) throw new Error(result?.message || "Page cache could not be refreshed.");
+      setPageRefreshKey((key) => key + 1);
+    } catch (error) {
+      console.error("Could not refresh current page data:", error);
+      setPageRefreshError(error.message || "Could not refresh this page.");
+    } finally {
+      setPageRefreshing(false);
+    }
+  }
+
+  function startSidebarResize(event) {
+    if (sidebarCollapsed || window.innerWidth <= 820) return;
+    event.preventDefault();
+    event.currentTarget.setPointerCapture(event.pointerId);
+    sidebarResizeStart.current = {
+      startX: event.clientX,
+      startWidth: sidebarWidth,
+      currentWidth: sidebarWidth,
+    };
+    setSidebarResizing(true);
+  }
+
+  function moveSidebarResize(event) {
+    const resizeStart = sidebarResizeStart.current;
+    if (!resizeStart) return;
+    const width = clampSidebarWidth(resizeStart.startWidth + event.clientX - resizeStart.startX);
+    resizeStart.currentWidth = width;
+    appShellRef.current?.style.setProperty("--sidebar-width", `${width}px`);
+  }
+
+  function finishSidebarResize() {
+    const resizeStart = sidebarResizeStart.current;
+    if (!resizeStart) return;
+    const width = resizeStart.currentWidth;
+    window.localStorage.setItem(SIDEBAR_WIDTH_STORAGE_KEY, String(width));
+    setSidebarWidth(width);
+    sidebarResizeStart.current = null;
+    setSidebarResizing(false);
+  }
+
+  function handleSidebarResizeKeyDown(event) {
+    let nextWidth = sidebarWidth;
+    const step = event.shiftKey ? 24 : 8;
+    if (event.key === "ArrowRight") nextWidth += step;
+    else if (event.key === "ArrowLeft") nextWidth -= step;
+    else if (event.key === "Home") nextWidth = SIDEBAR_MIN_WIDTH;
+    else if (event.key === "End") nextWidth = SIDEBAR_MAX_WIDTH;
+    else return;
+
+    event.preventDefault();
+    const width = clampSidebarWidth(nextWidth);
+    window.localStorage.setItem(SIDEBAR_WIDTH_STORAGE_KEY, String(width));
+    setSidebarWidth(width);
+    appShellRef.current?.style.setProperty("--sidebar-width", `${width}px`);
+  }
+
+  return <div
+    ref={appShellRef}
+    className={`app-shell ${sidebarCollapsed ? "sidebar-collapsed" : ""} ${sidebarResizing ? "sidebar-resizing" : ""}`}
+    data-theme={theme}
+    style={sidebarCollapsed ? undefined : { "--sidebar-width": `${sidebarWidth}px` }}
+  >
+    <WindowTitleBar />
+    <aside ref={sidebarRef} className={`sidebar ${menuOpen ? "open" : ""}`}>
+      <div className="sidebar-brand">
+        <BrandMark />
+        <span className="sidebar-brand-copy"><span className="sidebar-brand-name">Northstar</span><small>BY DIAMOND ADS</small></span>
+        <button className="sidebar-collapse-button" onClick={() => setSidebarCollapsed((collapsed) => !collapsed)} aria-label={sidebarCollapsed ? "Expand sidebar" : "Collapse sidebar"} title={sidebarCollapsed ? "Expand sidebar" : "Collapse sidebar"}>{sidebarCollapsed ? <PanelLeftOpen size={17} /> : <PanelLeftClose size={17} />}</button>
+        <button className="mobile-close" onClick={() => setMenuOpen(false)} aria-label="Close menu"><X size={18} /></button>
+      </div>
+      <div className="workspace-switcher">
+        <img className="workspace-symbol" src={starLogo} alt="" aria-hidden="true" />
+        <span className="workspace-name"><strong>Northstar Ops</strong><small>DIAMOND ADS workspace</small></span>
+        <span className="workspace-status" title="Workspace active" aria-label="Workspace active" />
+      </div>
+      <div className={`sidebar-search ${sidebarCollapsed ? "is-collapsed" : ""}`}>
+        <div className="sidebar-search-field">
+          <Search size={16} aria-hidden="true" />
+          <input
+            ref={sidebarSearchInput}
+            type="search"
+            value={sidebarSearch}
+            onChange={(event) => setSidebarSearch(event.target.value)}
+            placeholder="Find a page..."
+            aria-label="Search navigation pages"
+          />
+          {sidebarSearch && (
+            <button type="button" onClick={() => setSidebarSearch("")} aria-label="Clear navigation search">
+              <X size={14} />
+            </button>
+          )}
+        </div>
+        {sidebarCollapsed && (
+          <button
+            type="button"
+            className="sidebar-search-expand"
+            title="Search navigation"
+            aria-label="Expand sidebar to search navigation"
+            onClick={() => {
+              setSidebarCollapsed(false);
+              window.setTimeout(() => sidebarSearchInput.current?.focus(), 0);
+            }}
+          >
+            <Search size={17} />
+          </button>
+        )}
+      </div>
+      <nav className="main-nav" aria-label="Main navigation">
+        {navigationSections.map((section) => {
+          const sectionCollapsed = !sidebarCollapsed
+            && !normalizedSidebarSearch
+            && collapsedNavSections[section.label] !== false;
+          const hasActivePage = section.items.some((item) => currentPage === item.id);
+          return <section className={`nav-section ${sectionCollapsed ? "is-collapsed" : ""}`} key={section.label}>
+            <button
+              type="button"
+              className={`nav-section-toggle ${hasActivePage ? "has-active-page" : ""}`}
+              aria-expanded={!sectionCollapsed}
+              aria-controls={!sectionCollapsed ? section.id : undefined}
+              title={sidebarCollapsed ? section.label : undefined}
+              onClick={() => setCollapsedNavSections((current) => ({
+                ...current,
+                [section.label]: current[section.label] === undefined ? false : !current[section.label],
+              }))}
+            >
+              <span className="nav-label">{section.label}</span>
+              <span className="nav-section-count" aria-hidden="true">{section.items.length}</span>
+              {hasActivePage && <span className="nav-section-active-dot" aria-hidden="true" />}
+              <ChevronDown size={14} className="nav-section-chevron" aria-hidden="true" />
+            </button>
+            {!sectionCollapsed && <div className="nav-section-items" id={section.id}>
+              {section.items.map(({ id, label, icon: Icon }, index) => (
+                <button
+                  className={`nav-item ${currentPage === id ? "active" : ""}`}
+                  key={id}
+                  title={sidebarCollapsed ? label || id : undefined}
+                  aria-current={currentPage === id ? "page" : undefined}
+                  style={{ "--nav-index": index }}
+                  onPointerEnter={() => prefetchPage(id)}
+                  onFocus={() => prefetchPage(id)}
+                  onClick={() => {
+                    setPage(id);
+                    setSidebarSearch("");
+                    setMenuOpen(false);
+                  }}
+                >
+                  <span className="nav-icon-wrap"><Icon size={17} strokeWidth={1.9} /></span>
+                  <span className="nav-item-label">{label || id}</span>
+                  {id === "Alerts" && alertsCount > 0 && <i className="nav-count">{alertsCount}</i>}
+                  {id === "حسم" && openSettlementsCount > 0 && <i className="nav-count">{openSettlementsCount}</i>}
+                </button>
+              ))}
+            </div>}
+          </section>;
+        })}
+        {normalizedSidebarSearch && navigationSections.length === 0 && (
+          <div className="sidebar-search-empty">
+            <Search size={16} />
+            <span>No pages match “{sidebarSearch.trim()}”</span>
+          </div>
+        )}
+      </nav>
+      <div className="sidebar-bottom">
+        <div className="sidebar-account">
+          <span className="avatar">{initials}</span>
+          <span className="account-copy"><strong>{user.name || "User"}</strong><small>{user.role || "Member"}</small>{appVersion && <small className="version-tag">v{appVersion}</small>}</span>
+          <button className="logout-button" title="Sign out" aria-label="Sign out" onClick={() => { void window.qaDesk.settings.logout(user.id); setThemeAppearance(normalizeThemeAppearance(user.themeAppearance)); setUser(null); }}><LogOut size={16} /><span className="logout-label">Sign out</span></button>
+        </div>
+      </div>
+      {!sidebarCollapsed && <div
+        className="sidebar-resize-handle"
+        role="separator"
+        aria-label="Resize sidebar"
+        aria-orientation="vertical"
+        aria-valuemin={SIDEBAR_MIN_WIDTH}
+        aria-valuemax={SIDEBAR_MAX_WIDTH}
+        aria-valuenow={sidebarWidth}
+        aria-valuetext={`${sidebarWidth}px`}
+        tabIndex={0}
+        onPointerDown={startSidebarResize}
+        onPointerMove={moveSidebarResize}
+        onPointerUp={finishSidebarResize}
+        onPointerCancel={finishSidebarResize}
+        onKeyDown={handleSidebarResizeKeyDown}
+      />}
     </aside>
     {sidebarCollapsed && <button className="sidebar-toggle-float" onClick={() => setSidebarCollapsed(false)} aria-label="Expand sidebar" title="Expand sidebar"><PanelLeftOpen size={16} /></button>}
     {menuOpen && <button className="sidebar-scrim" aria-label="Close navigation" onClick={() => setMenuOpen(false)} />}
-    {(updateStatus === "available" || updateStatus === "downloaded") && !updateDismissed && <div className="global-update-notification">
-      <div className="global-update-notification-content">
-        <CloudDownload size={20} />
-        <div>
-          <strong>New update available!</strong>
-          <small>A new version is ready to install. Please update to continue using the latest features.</small>
-        </div>
-        <div className="global-update-notification-actions">
-          <button type="button" className="global-update-dismiss" onClick={() => setUpdateDismissed(true)}>Dismiss</button>
-          <button type="button" className="global-update-action" onClick={() => { setPage("Settings"); setTimeout(() => window.qaDesk?.updater?.download?.(), 100); }}>Update now</button>
-        </div>
-      </div>
-    </div>}
+    <GlobalUpdateNotification {...updateNotificationProps} />
     <main className="main-area">
-      <header className="topbar"><button className="mobile-menu" onClick={() => setMenuOpen(true)} aria-label="Open menu"><Menu size={20} /></button><div className="breadcrumb"><span>Workspace</span><span>/</span><strong>{currentPage}</strong></div><div className="global-search-wrap" onBlur={(event) => { if (!event.currentTarget.contains(event.relatedTarget)) setGlobalSearchOpen(false); }}><label className="global-search"><Search size={16} /><input placeholder="Search anything..." value={search} onFocus={() => setGlobalSearchOpen(true)} onKeyDown={(event) => { if (event.key === "Escape") { setSearch(""); setGlobalSearchOpen(false); } if (event.key === "Enter" && globalResults[0]) openGlobalResult(globalResults[0]); }} onChange={(event) => { setSearch(event.target.value); setGlobalSearchOpen(true); }} /><kbd>⌘ K</kbd></label>{globalSearchOpen && search.trim() && <div className="global-search-results" role="listbox" aria-label="Search results">{globalSearchLoading ? <div className="global-search-empty">Searching workspace...</div> : globalResults.length ? globalResults.map((result, index) => { const Icon = result.type === "page" ? (visiblePages.find((item) => item.id === result.pageId)?.icon || Search) : result.type === "team" || result.type === "employee" ? Users : Search; return <button type="button" className="global-search-result" role="option" key={`${result.type}-${result.pageId}-${result.title}-${index}`} onClick={() => openGlobalResult(result)}><span className={`global-result-icon ${result.type}`}><Icon size={15} /></span><span><strong>{result.title}</strong><small>{result.detail}</small></span><ArrowRight size={14} /></button>; }) : <div className="global-search-empty">No results found.</div>}</div>}</div></header>
-      <div className={`content-area ${currentPage === "Dashboard" ? "is-dashboard" : ""}`}>
-        {currentPage !== "Dashboard" && (
+      <header className="topbar">
+        <button className="mobile-menu" onClick={() => setMenuOpen(true)} aria-label="Open menu"><Menu size={20} /></button>
+        <div className="breadcrumb"><span>Workspace</span><span>/</span><strong>{currentPageLabel}</strong></div>
+        <div className="topbar-actions">
+          <div className="global-search-wrap" onBlur={(event) => { if (!event.currentTarget.contains(event.relatedTarget)) setGlobalSearchOpen(false); }}>
+            <label className="global-search">
+              <Search size={16} />
+              <input placeholder="Search anything..." value={search} onFocus={() => setGlobalSearchOpen(true)} onKeyDown={(event) => { if (event.key === "Escape") { setSearch(""); setGlobalSearchOpen(false); } if (event.key === "Enter" && globalResults[0]) openGlobalResult(globalResults[0]); }} onChange={(event) => { setSearch(event.target.value); setGlobalSearchOpen(true); }} />
+              <kbd>⌘ K</kbd>
+            </label>
+            {globalSearchOpen && search.trim() && <div className="global-search-results" role="listbox" aria-label="Search results">
+              {globalSearchLoading ? <div className="global-search-empty">Searching workspace...</div> : globalResults.length ? globalResults.map((result, index) => {
+                const Icon = result.type === "page" ? (visiblePages.find((item) => item.id === result.pageId)?.icon || Search) : result.type === "team" || result.type === "employee" ? Users : Search;
+                return <button type="button" className="global-search-result" role="option" key={`${result.type}-${result.pageId}-${result.title}-${index}`} onClick={() => openGlobalResult(result)}><span className={`global-result-icon ${result.type}`}><Icon size={15} /></span><span><strong>{result.title}</strong><small>{result.detail}</small></span><ArrowRight size={14} /></button>;
+              }) : <div className="global-search-empty">No results found.</div>}
+            </div>}
+          </div>
+          <div className={`notification-center ${notificationsOpen ? "is-open" : ""}`}>
+            <button type="button" className="notification-center-button" aria-label="Notifications" aria-expanded={notificationsOpen} onClick={() => setNotificationsOpen((open) => !open)}>
+              <Bell size={18} />
+              {unreadNotifications > 0 && <span>{unreadNotifications > 99 ? "99+" : unreadNotifications}</span>}
+            </button>
+            {notificationsOpen && <section className="notification-panel" role="dialog" aria-label="Notifications">
+              <header>
+                <div className="notification-heading"><strong>Notifications</strong><small>{unreadNotifications ? `${unreadNotifications} unread` : "All caught up"}</small></div>
+                <div className="notification-header-actions">
+                  <button type="button" onClick={() => void testLiveNotification()}>Test live</button>
+                  {unreadNotifications > 0 && <button type="button" onClick={() => void markAllNotificationsRead()}><Check size={13} /> Mark all read</button>}
+                  {notifications.length > 0 && <button type="button" className="notification-delete-all" onClick={() => void deleteAllNotifications()}>Delete all</button>}
+                </div>
+              </header>
+              <div className="notification-list">
+                {notifications.length ? notifications.map((notification) => (
+                  <article className={!notification.read ? "is-unread" : ""} key={notification.id} onClick={() => void markNotificationRead(notification)}>
+                    <button type="button" className="notification-open" onClick={(event) => {
+                      event.stopPropagation();
+                      void markNotificationRead(notification);
+                      if (notification.page && allowedPages.includes(notification.page)) setPage(notification.page);
+                      setNotificationsOpen(false);
+                    }}>
+                      <span className="notification-type"><Bell size={14} /></span>
+                      <span><strong>{notification.title}</strong><small>{notification.message}</small><time>{notification.createdAt ? new Date(notification.createdAt).toLocaleString() : ""}</time></span>
+                    </button>
+                    <button type="button" className="notification-delete" aria-label="Delete notification" onClick={(event) => { event.stopPropagation(); void deleteNotification(notification.id); }}><X size={13} /></button>
+                  </article>
+                )) : <div className="notification-empty"><Bell size={20} /><span>No notifications yet</span></div>}
+              </div>
+            </section>}
+          </div>
+        </div>
+      </header>
+      <div className={`content-area ${currentPage === "Dashboard" ? "is-dashboard" : ""} ${currentPage === "AI Support" ? "is-ai-support" : ""}`}>
+        {currentPage !== "Dashboard" && currentPage !== "حسم" && currentPage !== "AI Support" && (
           <div className="page-heading">
             <div>
               <div className="date-line"><span className="live-dot" /> WORKSPACE</div>
               <h1>{heading}</h1>
               <p>{subheading}</p>
             </div>
+            <div className="page-heading-actions">
+              {pageRefreshError && <small role="alert">{pageRefreshError}</small>}
+              <button type="button" onClick={() => void refreshCurrentPage()} disabled={pageRefreshing}>
+                <RefreshCw size={14} className={pageRefreshing ? "is-spinning" : ""} />
+                {pageRefreshing ? "Refreshing..." : "Refresh data"}
+              </button>
+            </div>
           </div>
         )}
         <PageErrorBoundary key={currentPage}>
-          <PageContent page={currentPage} user={user} can={can} onUserUpdate={(updatedUser) => setUser((current) => ({ ...current, ...updatedUser }))} theme={theme} onThemeChange={setTheme} />
+          <Suspense fallback={<PageLoading />}>
+            <PageContent key={`${currentPage}-${pageRefreshKey}`} page={currentPage} user={user} can={can} onNavigate={setPage} onUserUpdate={(updatedUser) => setUser((current) => ({ ...current, ...updatedUser }))} theme={theme} onThemeChange={setTheme} themeAppearance={themeAppearance} onThemeAppearanceChange={setThemeAppearance} onAlertsCountUpdate={setAlertsCount} onOpenAgentProfile={allowedPages.includes("Red Zone Report") ? openAgentProfile : undefined} onOpenEmployeeEvaluations={allowedPages.includes("Quality Evaluation") ? openEmployeeEvaluations : undefined} onViewEmployeeDetails={allowedPages.includes("Employees") ? viewEmployeeDetails : undefined} initialProfileEmployee={initialProfileEmployee} onProfileClose={clearInitialProfileEmployee} initialEvaluationTarget={initialEvaluationTarget} onEvaluationTargetConsumed={clearInitialEvaluationTarget} initialEmployeeDetailsId={initialEmployeeDetailsId} onEmployeeDetailsConsumed={clearInitialEmployeeDetails} />
+          </Suspense>
         </PageErrorBoundary>
       </div>
       <footer className="app-footer"><span>Northstar Operations <i /> Internal workspace</span><span>All systems operational <i className="footer-live" /></span></footer>
     </main>
+    <FloatingCallSearch />
   </div>;
 }
 

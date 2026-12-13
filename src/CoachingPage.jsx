@@ -30,9 +30,25 @@ function monthLabel(value) {
   return Number.isNaN(date.getTime()) ? "This month" : date.toLocaleDateString("en-US", { month: "long", year: "numeric", timeZone: "UTC" });
 }
 
+function monthChoices() {
+  const choices = [];
+  const now = new Date();
+  for (let offset = 0; offset < 12; offset += 1) {
+    const date = new Date(now.getFullYear(), now.getMonth() - offset, 1);
+    const value = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}`;
+    choices.push({
+      value,
+      label: date.toLocaleDateString("en-US", { month: "long", year: "numeric" }),
+    });
+  }
+  return choices;
+}
+
 function CoachingPage() {
   const [employees, setEmployees] = useState([]);
+  const [teamOptions, setTeamOptions] = useState([]);
   const [month, setMonth] = useState("");
+  const [selectedTeam, setSelectedTeam] = useState("all");
   const [query, setQuery] = useState("");
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState("");
@@ -45,18 +61,34 @@ function CoachingPage() {
   const [draft, setDraft] = useState({ coachingDone: "", nextSteps: "" });
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState("");
+  const [viewMode, setViewMode] = useState("list"); // "list" or "history"
+
+  const months = useMemo(() => {
+    const choices = monthChoices();
+    if (!choices.some((item) => item.value === month)) {
+      const [year, monthNumber] = month.split("-").map(Number);
+      choices.push({
+        value: month,
+        label: new Date(year, monthNumber - 1, 1).toLocaleDateString("en-US", { month: "long", year: "numeric" }),
+      });
+      choices.sort((a, b) => b.value.localeCompare(a.value));
+    }
+    return choices;
+  }, [month]);
 
   async function loadEmployees() {
     setLoading(true);
     setLoadError("");
     try {
-      const result = await window.qaDesk.coaching.list();
+      const result = await window.qaDesk.coaching.list({ month: month || undefined });
       if (!result.ok) {
         setLoadError(result.message || "Coaching employees could not be loaded.");
         return;
       }
       setEmployees(result.employees);
-      setMonth(result.month);
+      setTeamOptions([...new Set(result.employees.map((employee) => employee.teamName).filter(Boolean))]
+        .sort((a, b) => a.localeCompare(b)));
+      if (!month) setMonth(result.month);
     } catch {
       setLoadError("Coaching employees could not be loaded. Check your connection and try again.");
     } finally {
@@ -64,9 +96,32 @@ function CoachingPage() {
     }
   }
 
+  async function loadHistory() {
+    setLoading(true);
+    setLoadError("");
+    try {
+      const result = await window.qaDesk.coaching.history({
+        month,
+      });
+      if (!result.ok) {
+        setLoadError(result.message || "Coaching history could not be loaded.");
+        return;
+      }
+      setEmployees(result.employees);
+    } catch {
+      setLoadError("Coaching history could not be loaded. Check your connection and try again.");
+    } finally {
+      setLoading(false);
+    }
+  }
+
   useEffect(() => {
-    void loadEmployees();
-  }, []);
+    if (viewMode === "list") {
+      void loadEmployees();
+    } else {
+      void loadHistory();
+    }
+  }, [viewMode, month]);
 
   useEffect(() => {
     if (dialog?.mode !== "history") return undefined;
@@ -90,10 +145,15 @@ function CoachingPage() {
     return () => { active = false; };
   }, [dialog?.mode, dialog?.employee?.id]);
 
+  const uniqueTeams = useMemo(() => {
+    return teamOptions;
+  }, [teamOptions]);
+
   const groupedEmployees = useMemo(() => {
     const normalizedQuery = query.trim().toLocaleLowerCase();
     const groups = new Map();
     for (const employee of employees) {
+      if (selectedTeam !== "all" && String(employee.teamName || "") !== selectedTeam) continue;
       if (normalizedQuery && ![
         employee.fullName,
         employee.code3cx,
@@ -105,7 +165,14 @@ function CoachingPage() {
       groups.get(key).employees.push(employee);
     }
     return [...groups.values()];
-  }, [employees, query]);
+  }, [employees, query, selectedTeam]);
+
+  const totalCoachingCount = useMemo(() => {
+    return groupedEmployees.reduce(
+      (sum, group) => sum + group.employees.reduce((count, employee) => count + (employee.coachingCount || 0), 0),
+      0,
+    );
+  }, [groupedEmployees]);
 
   function openComposer(employee) {
     setDraft({ coachingDone: "", nextSteps: "" });
@@ -137,6 +204,11 @@ function CoachingPage() {
       setNotice({ message: result.message, emailSent: result.emailSent });
       setDialog(null);
       setDraft({ coachingDone: "", nextSteps: "" });
+      if (viewMode === "list") {
+        void loadEmployees();
+      } else {
+        void loadHistory();
+      }
     } catch {
       setSaveError("The coaching report could not be saved. Check your connection and try again.");
     } finally {
@@ -152,7 +224,18 @@ function CoachingPage() {
         <h2>Coaching conversations</h2>
         <p>Keep clear records of what was discussed and the actions each employee will take next.</p>
       </div>
-      <div className="coaching-overview-period"><CalendarDays size={16} /><span>{monthLabel(month)} sales</span></div>
+      <div className="coaching-overview-controls">
+        <label className="coaching-month-select">
+          <CalendarDays size={16} />
+          <select value={month} onChange={(event) => setMonth(event.target.value)} aria-label="Select month">
+            {months.map((item) => <option key={item.value} value={item.value}>{item.label}</option>)}
+          </select>
+        </label>
+        <label className="coaching-view-toggle">
+          <button type="button" className={viewMode === "list" ? "is-active" : ""} onClick={() => setViewMode("list")}>Employees</button>
+          <button type="button" className={viewMode === "history" ? "is-active" : ""} onClick={() => setViewMode("history")}>History</button>
+        </label>
+      </div>
     </div>
 
     {notice && <div className={`coaching-notice ${notice.emailSent ? "is-success" : "is-warning"}`} role="status">
@@ -164,14 +247,24 @@ function CoachingPage() {
     <section className="coaching-directory">
       <header className="coaching-directory-header">
         <div>
-          <span className="coaching-kicker">TEAM DIRECTORY</span>
-          <h3>Employees by team</h3>
-          <p>Employee visibility follows your assigned team access.</p>
+          <span className="coaching-kicker">{viewMode === "list" ? "TEAM DIRECTORY" : "COACHING HISTORY"}</span>
+          <h3>{viewMode === "list" ? "Employees by team" : "Coaching sessions"}</h3>
+          <p>{viewMode === "list" ? "Employee visibility follows your assigned team access." : `Coaching sessions for ${monthLabel(month)}`}</p>
         </div>
-        <label className="coaching-search"><Search size={16} /><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search name, code or team" aria-label="Search coaching employees" /></label>
+        <div className="coaching-filters">
+          {uniqueTeams.length > 0 && (
+            <label className="coaching-team-filter">
+              <select value={selectedTeam} onChange={(event) => setSelectedTeam(event.target.value)} aria-label="Filter by team">
+                <option value="all">All teams</option>
+                {uniqueTeams.map((team) => <option key={team} value={team}>{team}</option>)}
+              </select>
+            </label>
+          )}
+          <label className="coaching-search"><Search size={16} /><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search name, code or team" aria-label="Search coaching employees" /></label>
+        </div>
       </header>
 
-      {loadError && <div className="coaching-empty coaching-error"><CircleAlert size={22} /><strong>{loadError}</strong><button type="button" onClick={() => void loadEmployees()}>Try again</button></div>}
+      {loadError && <div className="coaching-empty coaching-error"><CircleAlert size={22} /><strong>{loadError}</strong><button type="button" onClick={() => viewMode === "list" ? void loadEmployees() : void loadHistory()}>Try again</button></div>}
       {loading && <div className="coaching-empty"><span className="coaching-spinner" /><strong>Loading team employees...</strong></div>}
       {!loading && !loadError && groupedEmployees.length === 0 && <div className="coaching-empty"><Users size={23} /><strong>{employees.length ? "No employees match your search." : "No active employees are available for coaching."}</strong><span>Employees appear here according to your team permissions.</span></div>}
 
@@ -184,13 +277,14 @@ function CoachingPage() {
         <div className="coaching-table-wrap">
           <table className="coaching-table">
             <thead><tr>
-              <th>EMPLOYEE</th><th>EMPLOYEE CODES</th><th>HIRE DATE</th><th>{monthLabel(month).toUpperCase()} SALES</th><th>REPORTS</th>
+              <th>EMPLOYEE</th><th>EMPLOYEE CODES</th><th>HIRE DATE</th><th>{monthLabel(month).toUpperCase()} SALES</th>{viewMode === "list" && <th>COACHING COUNT</th>}<th>REPORTS</th>
             </tr></thead>
             <tbody>{group.employees.map((employee) => <tr key={employee.id}>
               <td><span className="coaching-employee-name">{employee.fullName}</span><span className="coaching-employee-team">{employee.teamName}</span></td>
               <td><div className="coaching-codes">{employee.code3cx && <span>3CX <strong>{employee.code3cx}</strong></span>}{employee.awfarCode && <span>Awfar <strong>{employee.awfarCode}</strong></span>}{!employee.code3cx && !employee.awfarCode && <span>—</span>}</div></td>
               <td className="coaching-muted">{formatDate(employee.hireDate)}</td>
               <td className="coaching-sales">{employee.sales == null ? "—" : Number(employee.sales).toLocaleString()}</td>
+              {viewMode === "list" && <td className="coaching-count">{employee.coachingCount ?? 0}</td>}
               <td><div className="coaching-row-actions">
                 <button type="button" className="coaching-history-button" onClick={() => setDialog({ mode: "history", employee })}><FileClock size={15} />Previous reports</button>
                 <button type="button" className="coaching-add-button" onClick={() => openComposer(employee)}><Plus size={15} />Add report</button>
@@ -199,7 +293,11 @@ function CoachingPage() {
           </table>
         </div>
       </section>)}
-      {!loading && !loadError && groupedEmployees.length > 0 && <footer className="coaching-directory-footer"><span>{groupedEmployees.reduce((total, group) => total + group.employees.length, 0)} employees</span><span>Sales for {monthLabel(month)}</span></footer>}
+      {!loading && !loadError && groupedEmployees.length > 0 && <footer className="coaching-directory-footer">
+        <span>{groupedEmployees.reduce((total, group) => total + group.employees.length, 0)} employees</span>
+        {viewMode === "history" && <span>Total coaching sessions: <strong>{totalCoachingCount}</strong></span>}
+        <span>Sales for {monthLabel(month)}</span>
+      </footer>}
     </section>
 
     {dialog?.mode === "create" && <div className="coaching-dialog-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) closeDialog(); }}>

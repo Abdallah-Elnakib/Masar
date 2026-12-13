@@ -1,0 +1,443 @@
+.monitoring-page {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  padding-bottom: 24px;
+  color: var(--theme-color-222a27ff, #222a27);
+}
+
+.monitoring-toolbar,
+.monitoring-toolbar > div,
+.monitoring-health-banner,
+.monitoring-section-heading,
+.monitoring-events-heading,
+.monitoring-event,
+.monitoring-event-content > div {
+  display: flex;
+  align-items: center;
+}
+
+.monitoring-toolbar,
+.monitoring-section-heading,
+.monitoring-events-heading {
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.monitoring-toolbar p,
+.monitoring-section-heading p {
+  margin: 5px 0 0;
+  color: var(--theme-color-78847dff, #78847d);
+  font-size: 13px;
+}
+
+.monitoring-eyebrow {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  color: var(--theme-color-3f685bff, #3f685b);
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: .09em;
+}
+
+.monitoring-refresh {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 40px;
+  padding: 0 15px;
+  border: 1px solid var(--theme-color-dce5dfff, #dce5df);
+  border-radius: 9px;
+  background: #fff;
+  color: var(--theme-color-27372fff, #27372f);
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.monitoring-refresh:disabled { cursor: wait; opacity: .7; }
+.monitor-spin { animation: monitor-spin .9s linear infinite; }
+@keyframes monitor-spin { to { transform: rotate(360deg); } }
+
+.monitoring-error {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 12px 14px;
+  border: 1px solid #f4c7bf;
+  border-radius: 10px;
+  background: #fff5f2;
+  color: #a33e2d;
+  font-size: 13px;
+}
+
+.monitoring-health-banner {
+  gap: 13px;
+  padding: 16px 18px;
+  border: 1px solid;
+  border-radius: 12px;
+}
+
+.monitoring-health-banner > div { display: flex; flex: 1; flex-direction: column; gap: 3px; }
+.monitoring-health-banner strong { font-size: 14px; }
+.monitoring-health-banner span,
+.monitoring-health-banner small { font-size: 12px; }
+.monitoring-health-banner small { white-space: nowrap; }
+.monitoring-health-banner.is-healthy { border-color: var(--theme-color-d2dfd8ff, #d2dfd8); background: var(--theme-color-f3f7f4ff, #f3f7f4); color: var(--theme-color-2f5041ff, #2f5041); }
+.monitoring-health-banner.is-warning { border-color: #f2d5a2; background: #fff9eb; color: #8a5b0a; }
+
+.monitoring-section-heading h2 {
+  margin: 0;
+  color: var(--theme-color-26352eff, #26352e);
+  font-size: 16px;
+  font-weight: 750;
+}
+
+.monitoring-metrics-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.monitoring-account-summary {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.monitoring-accounts-panel {
+  overflow: hidden;
+  border: 1px solid var(--theme-color-e5ebe6ff, #e5ebe6);
+  border-radius: 12px;
+  background: #fff;
+}
+
+.monitoring-accounts-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 13px 16px;
+  border-bottom: 1px solid var(--theme-color-edf1edff, #edf1ed);
+}
+
+.monitoring-accounts-toolbar > strong {
+  margin-right: auto;
+  color: var(--theme-color-36443cff, #36443c);
+  font-size: 13px;
+}
+
+.monitoring-account-search {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: min(320px, 40%);
+  min-height: 36px;
+  padding: 0 10px;
+  border: 1px solid var(--theme-color-dce5dfff, #dce5df);
+  border-radius: 8px;
+  color: var(--theme-color-78847dff, #78847d);
+}
+
+.monitoring-account-search input {
+  width: 100%;
+  min-width: 0;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: var(--theme-color-26352eff, #26352e);
+  font: inherit;
+  font-size: 12px;
+}
+
+.monitoring-account-table-wrap { max-height: 460px; overflow: auto; }
+.monitoring-account-table { width: 100%; border-collapse: collapse; text-align: left; }
+.monitoring-device-table { width: 100%; min-width: 1120px; border-collapse: collapse; text-align: left; }
+.monitoring-device-table th,
+.monitoring-device-table td { vertical-align: top; }
+.monitoring-device-table td { white-space: normal; }
+.monitoring-device-table td strong,
+.monitoring-device-table td small { display: block; }
+.monitoring-device-table td strong { color: var(--theme-color-36443cff, #36443c); font-size: 12px; line-height: 1.5; }
+.monitoring-device-table td small { margin-top: 4px; color: var(--theme-color-87918cff, #87918c); font-size: 11px; line-height: 1.4; }
+.monitoring-device-table .monitoring-account-status { margin-top: 7px; font-size: 11px; }
+.monitoring-session-count { color: var(--theme-color-77827cff, #77827c); font-size: 12px; }
+.monitoring-account-table th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  padding: 11px 16px;
+  background: var(--theme-color-f8f9f8ff, #f8f9f8);
+  color: var(--theme-color-7b8780ff, #7b8780);
+  font-size: 10px;
+  font-weight: 750;
+  letter-spacing: .05em;
+}
+
+.monitoring-account-table td {
+  padding: 11px 16px;
+  border-top: 1px solid var(--theme-color-edf1edff, #edf1ed);
+  color: var(--theme-color-59665eff, #59665e);
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+.monitoring-account-table td:first-child { min-width: 180px; }
+.monitoring-account-table td:first-child strong,
+.monitoring-account-table td:first-child small { display: block; }
+.monitoring-account-table td:first-child strong { color: var(--theme-color-36443cff, #36443c); font-size: 12px; }
+.monitoring-account-table td:first-child small { margin-top: 3px; color: var(--theme-color-87918cff, #87918c); font-size: 11px; }
+
+.monitoring-account-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  text-transform: capitalize;
+}
+
+.monitoring-account-status i {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--theme-color-9aa59eff, #9aa59e);
+}
+
+.monitoring-account-status.status-online { color: var(--theme-color-37614dff, #37614d); }
+.monitoring-account-status.status-online i { background: var(--theme-color-488065ff, #488065); }
+.monitoring-account-status.status-locked { color: #b84231; }
+.monitoring-account-status.status-locked i { background: #d95746; }
+.monitoring-account-status.status-inactive { color: var(--theme-color-87918cff, #87918c); }
+.monitoring-account-footer { padding: 10px 16px; border-top: 1px solid var(--theme-color-edf1edff, #edf1ed); color: var(--theme-color-87918cff, #87918c); font-size: 11px; }
+
+.monitoring-device-access-notice {
+  padding: 11px 14px;
+  border: 1px solid var(--theme-color-d2dfd8ff, #d2dfd8);
+  border-radius: 9px;
+  background: var(--theme-color-f3f7f4ff, #f3f7f4);
+  color: var(--theme-color-2f5041ff, #2f5041);
+  font-size: 12px;
+  font-weight: 650;
+}
+
+.monitoring-device-access-list { display: flex; flex-direction: column; }
+.monitoring-device-access-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px;
+  padding: 16px;
+  border-bottom: 1px solid var(--theme-color-edf1edff, #edf1ed);
+}
+.monitoring-device-access-card:last-of-type { border-bottom: 0; }
+.monitoring-device-access-details { min-width: 0; }
+.monitoring-device-access-title { display: flex; align-items: center; gap: 8px; }
+.monitoring-device-access-title svg { flex: 0 0 auto; color: var(--theme-color-3f685bff, #3f685b); }
+.monitoring-device-access-title strong { color: var(--theme-color-36443cff, #36443c); font-size: 13px; }
+.monitoring-device-access-details p { margin: 6px 0 0; color: var(--theme-color-59665eff, #59665e); font-size: 12px; }
+.monitoring-device-access-details > small { display: block; margin-top: 4px; color: var(--theme-color-87918cff, #87918c); font-size: 11px; overflow-wrap: anywhere; }
+.monitoring-device-email-warning { color: #a76b00 !important; }
+.monitoring-device-access-status { padding: 3px 8px; border-radius: 99px; background: var(--theme-color-edf1edff, #edf1ed); color: var(--theme-color-5e6a62ff, #5e6a62); font-size: 10px; font-weight: 750; text-transform: capitalize; }
+.monitoring-device-access-status.status-pending { background: #fff4d9; color: #946000; }
+.monitoring-device-access-status.status-approved { background: var(--theme-color-ecf2eeff, #ecf2ee); color: var(--theme-color-37614dff, #37614d); }
+.monitoring-device-access-status.status-rejected,
+.monitoring-device-access-status.status-revoked { background: #fff0ed; color: #b84231; }
+.monitoring-device-access-actions { display: flex; flex: 0 0 auto; flex-wrap: wrap; gap: 8px; }
+.monitoring-device-access-actions button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 34px;
+  padding: 0 11px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  font: inherit;
+  font-size: 11px;
+  font-weight: 750;
+  cursor: pointer;
+}
+.monitoring-device-access-actions button:disabled { cursor: wait; opacity: .6; }
+.monitoring-device-access-actions .is-approve { border-color: var(--theme-color-c4d2c9ff, #c4d2c9); background: var(--theme-color-f0f5f2ff, #f0f5f2); color: var(--theme-color-2f5041ff, #2f5041); }
+.monitoring-device-access-actions .is-email { border-color: #d7dfe5; background: #f5f8fa; color: #476074; }
+.monitoring-device-access-actions .is-reject,
+.monitoring-device-access-actions .is-revoke { border-color: #f0c9c2; background: #fff4f1; color: #a33e2d; }
+
+.monitor-metric-card {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  min-width: 0;
+  padding: 16px;
+  border: 1px solid var(--theme-color-e5ebe6ff, #e5ebe6);
+  border-radius: 12px;
+  background: #fff;
+}
+
+.monitor-metric-icon {
+  display: grid;
+  width: 36px;
+  height: 36px;
+  flex: 0 0 36px;
+  place-items: center;
+  border-radius: 10px;
+  background: var(--theme-color-f0f4f1ff, #f0f4f1);
+  color: var(--theme-color-4c675bff, #4c675b);
+}
+
+.monitor-metric-card.tone-good .monitor-metric-icon { background: var(--theme-color-ecf2eeff, #ecf2ee); color: var(--theme-color-37614dff, #37614d); }
+.monitor-metric-card.tone-warning .monitor-metric-icon { background: #fff4d9; color: #a76b00; }
+.monitor-metric-card.tone-bad .monitor-metric-icon { background: #fff0ed; color: #c34635; }
+.monitor-metric-copy { display: flex; min-width: 0; flex-direction: column; gap: 4px; }
+.monitor-metric-copy > span { color: var(--theme-color-77827cff, #77827c); font-size: 12px; font-weight: 600; }
+.monitor-metric-copy strong { overflow: hidden; color: var(--theme-color-26352eff, #26352e); font-size: 19px; text-overflow: ellipsis; white-space: nowrap; }
+.monitor-metric-copy small { overflow: hidden; color: var(--theme-color-87918cff, #87918c); font-size: 11px; text-overflow: ellipsis; white-space: nowrap; }
+
+.monitoring-runtime {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+  padding: 17px;
+  border: 1px solid var(--theme-color-e5ebe6ff, #e5ebe6);
+  border-radius: 12px;
+  background: #fff;
+}
+
+.monitoring-runtime > div { display: flex; min-width: 0; flex-direction: column; gap: 7px; }
+.monitoring-runtime span,
+.monitoring-runtime small { color: var(--theme-color-77827cff, #77827c); font-size: 12px; }
+.monitoring-runtime strong { overflow: hidden; color: var(--theme-color-26352eff, #26352e); font-size: 13px; text-overflow: ellipsis; white-space: nowrap; }
+.monitoring-memory-track { height: 6px; overflow: hidden; border-radius: 99px; background: var(--theme-color-e8eee9ff, #e8eee9); }
+.monitoring-memory-track i { display: block; height: 100%; border-radius: inherit; background: var(--theme-color-3f685bff, #3f685b); transition: width .25s ease; }
+
+.monitoring-filter { display: flex; align-items: center; gap: 8px; color: var(--theme-color-77827cff, #77827c); font-size: 12px; }
+.monitoring-event-controls { display: flex; align-items: center; gap: 12px; }
+.monitoring-filter select {
+  min-height: 36px;
+  padding: 0 28px 0 10px;
+  border: 1px solid var(--theme-color-dce5dfff, #dce5df);
+  border-radius: 8px;
+  background: #fff;
+  color: var(--theme-color-26352eff, #26352e);
+  font: inherit;
+}
+
+.monitoring-events-panel { overflow: hidden; border: 1px solid var(--theme-color-e5ebe6ff, #e5ebe6); border-radius: 12px; background: #fff; }
+.monitoring-event { gap: 12px; min-height: 72px; padding: 12px 16px; border-bottom: 1px solid var(--theme-color-edf1edff, #edf1ed); }
+.monitoring-event:last-child { border-bottom: 0; }
+.monitoring-event-icon { display: grid; width: 34px; height: 34px; flex: 0 0 34px; place-items: center; border-radius: 9px; background: var(--theme-color-f0f4f1ff, #f0f4f1); color: var(--theme-color-4c675bff, #4c675b); }
+.monitoring-event-icon.severity-warning { background: #fff4d9; color: #a76b00; }
+.monitoring-event-icon.severity-error,
+.monitoring-event-icon.severity-critical { background: #fff0ed; color: #c34635; }
+.monitoring-event-content { flex: 1; min-width: 0; }
+.monitoring-event-content > div { gap: 9px; }
+.monitoring-event-content strong { color: var(--theme-color-36443cff, #36443c); font-size: 12px; text-transform: capitalize; }
+.monitoring-event-content p { overflow: hidden; margin: 4px 0 0; color: var(--theme-color-77827cff, #77827c); font-size: 12px; text-overflow: ellipsis; white-space: nowrap; }
+.monitoring-event-meta { display: block; margin-top: 5px; color: var(--theme-color-87918cff, #87918c); font-size: 11px; }
+.monitoring-event time { flex: 0 0 auto; color: var(--theme-color-87918cff, #87918c); font-size: 11px; }
+.monitoring-severity { padding: 2px 7px; border-radius: 99px; background: var(--theme-color-eef3f0ff, #eef3f0); color: var(--theme-color-4c675bff, #4c675b); font-size: 10px; text-transform: capitalize; }
+.monitoring-severity.severity-warning { background: #fff4d9; color: #946000; }
+.monitoring-severity.severity-error,
+.monitoring-severity.severity-critical { background: #fff0ed; color: #b84231; }
+
+.monitoring-empty,
+.monitoring-loading {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-direction: column;
+  gap: 8px;
+  min-height: 150px;
+  color: var(--theme-color-78847dff, #78847d);
+  text-align: center;
+}
+
+.monitoring-empty svg { color: var(--theme-color-3f685bff, #3f685b); }
+.monitoring-empty strong { color: var(--theme-color-36443cff, #36443c); font-size: 13px; }
+.monitoring-empty span,
+.monitoring-loading { font-size: 12px; }
+.monitoring-loading { flex-direction: row; gap: 10px; min-height: 280px; }
+
+body[data-theme="dark"] .monitoring-page { color: var(--dark-text); }
+body[data-theme="dark"] .monitoring-toolbar p,
+body[data-theme="dark"] .monitoring-section-heading p,
+body[data-theme="dark"] .monitor-metric-copy > span,
+body[data-theme="dark"] .monitor-metric-copy small,
+body[data-theme="dark"] .monitoring-runtime span,
+body[data-theme="dark"] .monitoring-runtime small,
+body[data-theme="dark"] .monitoring-filter,
+body[data-theme="dark"] .monitoring-event-content p,
+body[data-theme="dark"] .monitoring-event time,
+body[data-theme="dark"] .monitoring-empty,
+body[data-theme="dark"] .monitoring-empty span { color: var(--dark-subtle); }
+body[data-theme="dark"] .monitoring-section-heading h2,
+body[data-theme="dark"] .monitor-metric-copy strong,
+body[data-theme="dark"] .monitoring-runtime strong,
+body[data-theme="dark"] .monitoring-event-content strong,
+body[data-theme="dark"] .monitoring-empty strong { color: var(--dark-text); }
+body[data-theme="dark"] .monitoring-refresh,
+body[data-theme="dark"] .monitor-metric-card,
+body[data-theme="dark"] .monitoring-runtime,
+body[data-theme="dark"] .monitoring-filter select,
+body[data-theme="dark"] .monitoring-events-panel,
+body[data-theme="dark"] .monitoring-accounts-panel {
+  border-color: var(--dark-border);
+  background: var(--dark-surface);
+  color: var(--dark-text);
+}
+body[data-theme="dark"] .monitoring-event,
+body[data-theme="dark"] .monitoring-account-footer { border-color: var(--dark-border); }
+body[data-theme="dark"] .monitoring-accounts-toolbar { border-color: var(--dark-border); }
+body[data-theme="dark"] .monitoring-accounts-toolbar > strong,
+body[data-theme="dark"] .monitoring-account-table td:first-child strong { color: var(--dark-text); }
+body[data-theme="dark"] .monitoring-account-search { border-color: var(--dark-border); background: var(--dark-control); }
+body[data-theme="dark"] .monitoring-account-search input,
+body[data-theme="dark"] .monitoring-account-table td { color: var(--dark-subtle); }
+body[data-theme="dark"] .monitoring-account-table th { background: var(--theme-color-25322bff, #25322b); color: var(--dark-subtle); }
+body[data-theme="dark"] .monitoring-account-table td { border-color: var(--dark-border); }
+body[data-theme="dark"] .monitoring-account-table td:first-child small,
+body[data-theme="dark"] .monitoring-account-footer,
+body[data-theme="dark"] .monitoring-device-table td small,
+body[data-theme="dark"] .monitoring-event-meta,
+body[data-theme="dark"] .monitoring-session-count { color: var(--dark-subtle); }
+body[data-theme="dark"] .monitoring-device-table td strong { color: var(--dark-text); }
+body[data-theme="dark"] .monitoring-health-banner.is-healthy { border-color: var(--theme-color-374c41ff, #374c41); background: var(--theme-color-19231dff, #19231d); color: var(--theme-color-b8cebfff, #b8cebf); }
+body[data-theme="dark"] .monitoring-health-banner.is-warning { border-color: #705526; background: #2b2416; color: #f3d18e; }
+body[data-theme="dark"] .monitoring-error { border-color: #713f38; background: #2b1e1b; color: #ffb6a9; }
+body[data-theme="dark"] .monitoring-device-access-notice { border-color: var(--theme-color-374c41ff, #374c41); background: var(--theme-color-19231dff, #19231d); color: var(--theme-color-b8cebfff, #b8cebf); }
+body[data-theme="dark"] .monitoring-device-access-card { border-color: var(--dark-border); }
+body[data-theme="dark"] .monitoring-device-access-title strong { color: var(--dark-text); }
+body[data-theme="dark"] .monitoring-device-access-details p { color: var(--dark-subtle); }
+body[data-theme="dark"] .monitoring-device-access-actions .is-approve { border-color: var(--theme-color-435d4cff, #435d4c); background: var(--theme-color-212e25ff, #212e25); color: var(--theme-color-b8cebfff, #b8cebf); }
+body[data-theme="dark"] .monitoring-device-access-actions .is-email { border-color: #3a4b56; background: #202c33; color: #b9d1df; }
+body[data-theme="dark"] .monitoring-device-access-actions .is-reject,
+body[data-theme="dark"] .monitoring-device-access-actions .is-revoke { border-color: #713f38; background: #2b1e1b; color: #ffb6a9; }
+body[data-theme="dark"] .monitor-metric-icon { background: var(--theme-color-252e2aff, #252e2a); color: var(--theme-color-b8cebfff, #b8cebf); }
+body[data-theme="dark"] .monitoring-memory-track { background: var(--theme-color-2d3a33ff, #2d3a33); }
+
+@media (max-width: 900px) {
+  .monitoring-metrics-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .monitoring-account-summary { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+@media (max-width: 620px) {
+  .monitoring-toolbar,
+  .monitoring-health-banner,
+  .monitoring-events-heading { align-items: flex-start; }
+  .monitoring-events-heading,
+  .monitoring-event-controls { flex-wrap: wrap; }
+  .monitoring-health-banner { flex-wrap: wrap; }
+  .monitoring-health-banner small { width: 100%; padding-left: 34px; }
+  .monitoring-metrics-grid,
+  .monitoring-runtime,
+  .monitoring-account-summary { grid-template-columns: 1fr; }
+  .monitoring-accounts-toolbar { flex-wrap: wrap; }
+  .monitoring-accounts-toolbar > strong { width: 100%; }
+  .monitoring-account-search { width: 100%; }
+  .monitoring-account-table { min-width: 700px; }
+  .monitoring-device-access-card { align-items: flex-start; flex-direction: column; }
+  .monitoring-device-access-actions { width: 100%; }
+  .monitoring-device-access-actions button { flex: 1; }
+  .monitoring-event { align-items: flex-start; }
+  .monitoring-event time { max-width: 90px; text-align: right; }
+  .monitoring-filter { flex-direction: column; align-items: flex-start; }
+}

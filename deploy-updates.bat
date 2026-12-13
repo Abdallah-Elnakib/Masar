@@ -11,6 +11,16 @@ if %errorlevel% neq 0 (
     npm install -g vercel
 )
 
+REM Capture the release notes before building so they are included in the updater metadata
+echo.
+echo Enter the new features, fixes, and improvements for this release.
+call node scripts\prompt-release-notes.cjs
+if %errorlevel% neq 0 (
+    echo Release notes are required.
+    pause
+    exit /b 1
+)
+
 REM Build the app
 echo.
 echo Step 1: Building app...

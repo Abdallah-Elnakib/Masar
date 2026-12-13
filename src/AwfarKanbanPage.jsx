@@ -1,6 +1,64 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Download, FileSpreadsheet, Layers, RefreshCw, Search, Users, CircleDot } from "lucide-react";
 import "./awfar-kanban-page.css";
+
+function CampaignMultiSelect({ campaigns, selectedCampaigns, onChange, label }) {
+  const allSelected = selectedCampaigns.length === 0;
+  const selectionLabel = allSelected
+    ? "All campaigns"
+    : selectedCampaigns.length === 1
+      ? selectedCampaigns[0]
+      : `${selectedCampaigns.length} campaigns selected`;
+
+  function toggleCampaign(campaign) {
+    onChange(selectedCampaigns.includes(campaign)
+      ? selectedCampaigns.filter((name) => name !== campaign)
+      : [...selectedCampaigns, campaign]);
+  }
+
+  return <details className="awfar-campaign-multiselect">
+    <summary aria-label={`${label}: ${selectionLabel}`}><span>{label}</span><strong>{selectionLabel}</strong></summary>
+    <div className="awfar-campaign-multiselect-options">
+      <label className="awfar-campaign-multiselect-option">
+        <input type="checkbox" checked={allSelected} onChange={() => onChange([])} />
+        <span>All campaigns</span>
+      </label>
+      {campaigns.map((campaign) => <label className="awfar-campaign-multiselect-option" key={campaign}>
+        <input type="checkbox" checked={selectedCampaigns.includes(campaign)} onChange={() => toggleCampaign(campaign)} />
+        <span>{campaign}</span>
+      </label>)}
+    </div>
+  </details>;
+}
+
+function EmployeeMultiSelect({ employees, selectedEmployees, onChange }) {
+  const allSelected = selectedEmployees.length === 0;
+  const selectionLabel = allSelected
+    ? "All employees"
+    : selectedEmployees.length === 1
+      ? employees.find((employee) => employee.employeeId === selectedEmployees[0])?.fullName || "1 employee selected"
+      : `${selectedEmployees.length} employees selected`;
+
+  function toggleEmployee(employeeId) {
+    onChange(selectedEmployees.includes(employeeId)
+      ? selectedEmployees.filter((id) => id !== employeeId)
+      : [...selectedEmployees, employeeId]);
+  }
+
+  return <details className="awfar-campaign-multiselect awfar-employee-multiselect">
+    <summary aria-label={`Employee filter: ${selectionLabel}`}><span>Employees</span><strong>{selectionLabel}</strong></summary>
+    <div className="awfar-campaign-multiselect-options">
+      <label className="awfar-campaign-multiselect-option">
+        <input type="checkbox" checked={allSelected} onChange={() => onChange([])} />
+        <span>All employees</span>
+      </label>
+      {employees.map((employee) => <label className="awfar-campaign-multiselect-option" key={employee.employeeId}>
+        <input type="checkbox" checked={selectedEmployees.includes(employee.employeeId)} onChange={() => toggleEmployee(employee.employeeId)} />
+        <span>{employee.fullName}</span>
+      </label>)}
+    </div>
+  </details>;
+}
 
 export default function AwfarKanbanPage({ user }) {
   const [report, setReport] = useState(null);
@@ -10,100 +68,77 @@ export default function AwfarKanbanPage({ user }) {
   const [error, setError] = useState("");
   const [exportMessage, setExportMessage] = useState("");
   const [query, setQuery] = useState("");
-  const [teamFilter, setTeamFilter] = useState("all");
-  const [campaignFilter, setCampaignFilter] = useState("all");
-  const [campaignSearch, setCampaignSearch] = useState("");
+  const [employeeFilter, setEmployeeFilter] = useState([]);
+  const [campaignFilter, setCampaignFilter] = useState([]);
+  const [breakdownCampaignFilter, setBreakdownCampaignFilter] = useState([]);
   const [statusFilter, setStatusFilter] = useState("all");
   const [lastAutoRefresh, setLastAutoRefresh] = useState(null);
-  const [fromCache, setFromCache] = useState(false);
+  const reportLoaded = useRef(false);
+  const requestInProgress = useRef(false);
 
-  const loadReport = useCallback(async (skipCache = false) => {
-    if (report) setRefreshing(true);
+  const loadReport = useCallback(async (forceRefresh = false, autoRefresh = false) => {
+    if (requestInProgress.current) return;
+    requestInProgress.current = true;
+    if (reportLoaded.current) setRefreshing(true);
     else setLoading(true);
     setError("");
-    setFromCache(false);
 
     try {
-      // Try to load from cache first (unless skipCache is true)
-      if (!skipCache) {
-        const cachedData = localStorage.getItem('awfarKanbanReport');
-        if (cachedData) {
-          try {
-            const parsed = JSON.parse(cachedData);
-            setReport(parsed);
-            setFromCache(true);
-            setLoading(false);
-            // Still fetch fresh data in background
-          } catch (e) {
-            console.error('Failed to parse cached data:', e);
-          }
-        }
-      }
-
       if (!window.qaDesk?.awfarKanban?.summary) {
-        throw new Error("Awfar Kanban is unavailable. Restart the desktop app.");
+        throw new Error("Awfar Campaign is unavailable. Restart the desktop app.");
       }
-      const result = await window.qaDesk.awfarKanban.summary();
-      if (!result.ok) throw new Error(result.message || "Awfar Kanban report could not be loaded.");
+      const result = await window.qaDesk.awfarKanban.summary({ forceRefresh });
+      if (!result.ok) throw new Error(result.message || "Awfar Campaign report could not be loaded.");
       setReport(result);
-      setFromCache(false);
-      // Cache the new data
-      localStorage.setItem('awfarKanbanReport', JSON.stringify(result));
+      reportLoaded.current = true;
+      if (autoRefresh) setLastAutoRefresh(new Date());
     } catch (loadError) {
-      setError(loadError.message || "Awfar Kanban report could not be loaded.");
+      setError(loadError.message || "Awfar Campaign report could not be loaded.");
     } finally {
       setLoading(false);
       setRefreshing(false);
+      requestInProgress.current = false;
     }
-  }, [report]);
+  }, []);
 
-  useEffect(() => { void loadReport(false); }, []);
+  useEffect(() => { void loadReport(); }, [loadReport]);
 
-  // Auto-refresh every 30 seconds
   useEffect(() => {
     const interval = setInterval(() => {
-      if (report && !refreshing && !loading) {
-        setLastAutoRefresh(new Date());
-        void loadReport(true); // Skip cache for auto-refresh
+      if (reportLoaded.current && !requestInProgress.current) {
+        void loadReport(false, true);
       }
-    }, 30000); // 30 seconds
+    }, 60000);
 
     return () => clearInterval(interval);
-  }, [report, refreshing, loading, loadReport]);
-
-  const teams = useMemo(
-    () => [...new Set((report?.employees || []).map((employee) => employee.teamName).filter(Boolean))].sort((a, b) => a.localeCompare(b)),
-    [report],
-  );
+  }, [loadReport]);
 
   const campaigns = useMemo(
     () => [...new Set((report?.campaigns || []).map((campaign) => campaign.name))].sort((a, b) => a.localeCompare(b)),
     [report],
   );
 
+  const availableEmployees = useMemo(
+    () => [...(report?.employees || [])]
+      .sort((a, b) => a.fullName.localeCompare(b.fullName)),
+    [report],
+  );
+
   const filteredEmployees = useMemo(() => {
     const normalizedQuery = (query || "").trim().toLocaleLowerCase();
     return (report?.employees || []).filter((employee) => {
-      if (teamFilter !== "all" && employee.teamName !== teamFilter) return false;
+      if (employeeFilter.length > 0 && !employeeFilter.includes(employee.employeeId)) return false;
       if (!normalizedQuery) return true;
-      return [employee.fullName, employee.awfarUser, employee.employeeType, employee.teamName]
+      return [employee.fullName, employee.awfarUser]
         .some((value) => String(value || "").toLocaleLowerCase().includes(normalizedQuery));
     });
-  }, [query, report, teamFilter]);
+  }, [query, report, employeeFilter]);
 
   const employeesWithCases = useMemo(() => filteredEmployees
     .map((employee) => ({
       ...employee,
       campaigns: (employee.campaigns || [])
-        .filter((campaign) => {
-          if (campaignFilter !== "all" && campaign.name !== campaignFilter) return false;
-          const unavailableStatuses = new Set((report?.failedJobs || [])
-            .filter((job) => job.campaignName === campaign.name)
-            .map((job) => job.statusKey));
-          return Object.entries(campaign.counts || {}).some(([statusKey, count]) => (
-            !unavailableStatuses.has(statusKey) && Number(count) > 0
-          )) || unavailableStatuses.size > 0;
-        })
+        .filter((campaign) => campaignFilter.length === 0 || campaignFilter.includes(campaign.name))
         .sort((a, b) => a.name.localeCompare(b.name)),
     }))
     .filter((employee) => employee.campaigns.length > 0)
@@ -127,13 +162,11 @@ export default function AwfarKanbanPage({ user }) {
     const statusTotals = {};
     let grandTotal = 0;
 
-    // Use campaignTotals from backend (includes unassigned cases)
     for (const [campaignName, campaignData] of Object.entries(report.campaignTotals)) {
+      grandTotal += Number(campaignData.totalContacts) || 0;
       for (const [statusKey, count] of Object.entries(campaignData.statusTotals || {})) {
-        // Skip if this campaign+status failed to load
         if (failedKeys.has(`${campaignName}\u0000${statusKey}`)) continue;
         statusTotals[statusKey] = (statusTotals[statusKey] || 0) + (Number(count) || 0);
-        grandTotal += Number(count) || 0;
       }
     }
 
@@ -151,25 +184,18 @@ export default function AwfarKanbanPage({ user }) {
 
     const failedKeys = new Set((report.failedJobs || []).map((job) => `${job.campaignName}\u0000${job.statusKey}`));
 
-    // Count employees with cases for each campaign
     const campaignEmployeeCounts = {};
     const campaignStatusTotals = {};
 
-    // Count employees with cases from employee data
     for (const employee of report.employees || []) {
       for (const campaign of employee.campaigns || []) {
         if (!campaignEmployeeCounts[campaign.name]) {
           campaignEmployeeCounts[campaign.name] = new Set();
         }
-        // Check if employee has any non-zero counts
-        const hasCases = Object.values(campaign.counts || {}).some(count => count > 0);
-        if (hasCases) {
-          campaignEmployeeCounts[campaign.name].add(employee.employeeId);
-        }
+        campaignEmployeeCounts[campaign.name].add(employee.employeeId);
       }
     }
 
-    // Use campaignTotals from backend for accurate status totals
     for (const [campaignName, campaignData] of Object.entries(report.campaignTotals)) {
       campaignStatusTotals[campaignName] = {};
       for (const [statusKey, count] of Object.entries(campaignData.statusTotals || {})) {
@@ -179,25 +205,22 @@ export default function AwfarKanbanPage({ user }) {
     }
 
     return Object.entries(campaignStatusTotals).map(([campaignName, statusTotals]) => {
-      const campaignTotal = Object.values(statusTotals).reduce((sum, count) => sum + count, 0);
-
       return {
         name: campaignName,
         statusTotals,
-        total: campaignTotal,
+        total: Number(report.campaignTotals[campaignName]?.totalContacts) || 0,
         employees: campaignEmployeeCounts[campaignName]?.size || 0
       };
     }).sort((a, b) => b.total - a.total);
   }, [report]);
 
   const filteredCampaignStats = useMemo(() => {
-    const normalizedSearch = (campaignSearch || "").trim().toLocaleLowerCase();
     return (campaignStats || []).filter((campaign) => {
-      if (normalizedSearch && !campaign.name.toLocaleLowerCase().includes(normalizedSearch)) return false;
-      if (statusFilter !== "all" && !campaign.statusTotals[statusFilter]) return false;
+      if (breakdownCampaignFilter.length > 0 && !breakdownCampaignFilter.includes(campaign.name)) return false;
+      if (statusFilter !== "all" && Number(campaign.statusTotals[statusFilter]) <= 0) return false;
       return true;
     });
-  }, [campaignStats, campaignSearch, statusFilter]);
+  }, [campaignStats, breakdownCampaignFilter, statusFilter]);
 
   async function exportExcel() {
     if (!report || !employeesWithCases?.length || exporting) return;
@@ -210,7 +233,7 @@ export default function AwfarKanbanPage({ user }) {
       const generatedAt = new Date();
       const statuses = report.statuses || [];
       const unavailable = new Set((report.failedJobs || []).map((job) => `${job.campaignName}\u0000${job.statusKey}`));
-      const detailHeaders = ["Employee", "Awfar User", "Employee Type", "Team", "Campaign", ...statuses.map((status) => status.label), "Status Total"];
+      const detailHeaders = ["Employee", "Awfar User", "Campaign", ...statuses.map((status) => status.label), "Total Contacts"];
       const detailData = (employeesWithCases || []).flatMap((employee) => (employee.campaigns || []).map((campaign) => {
         const rowCounts = statuses.map((status) => unavailable.has(`${campaign.name}\u0000${status.key}`)
           ? null
@@ -218,17 +241,15 @@ export default function AwfarKanbanPage({ user }) {
         return [
           employee.fullName,
           employee.awfarUser,
-          employee.employeeType || "",
-          employee.teamName || "Unassigned",
           campaign.name,
           ...rowCounts,
-          rowCounts.reduce((sum, count) => sum + (count || 0), 0),
+          Number(campaign.totalContacts) || 0,
         ];
       }));
       const detailsRows = [
-        ["NORTHSTAR | AWFAR KANBAN DETAILS"],
+        ["NORTHSTAR | AWFAR CAMPAIGN DETAILS"],
         [`Generated: ${generatedAt.toLocaleString()}`],
-        [`Applied filters: Team: ${teamFilter === "all" ? "All teams" : teamFilter} | Campaign: ${campaignFilter === "all" ? "All campaigns" : campaignFilter} | Search: ${(query || "").trim() || "All employees"}`],
+        [`Applied filters: Campaign: ${campaignFilter.length ? campaignFilter.join(", ") : "All campaigns"} | Employees: ${employeeFilter.length ? employeeFilter.map((id) => availableEmployees.find((employee) => employee.employeeId === id)?.fullName || id).join(", ") : "All employees"} | Search: ${(query || "").trim() || "All employees"}`],
         [`Employees: ${employeesWithCases.length} | Campaign rows: ${detailData.length} | Unavailable statuses: ${(report.failedJobs || []).length} | Unavailable values are left blank.`],
         [],
         detailHeaders,
@@ -238,7 +259,7 @@ export default function AwfarKanbanPage({ user }) {
       const lastCol = detailHeaders.length - 1;
       const headerRow = 5;
       detailsSheet["!merges"] = [{ s: { r: 0, c: 0 }, e: { r: 0, c: lastCol } }];
-      detailsSheet["!cols"] = [{ wch: 25 }, { wch: 22 }, { wch: 17 }, { wch: 22 }, { wch: 27 }, ...statuses.map(() => ({ wch: 15 })), { wch: 16 }];
+      detailsSheet["!cols"] = [{ wch: 25 }, { wch: 22 }, { wch: 27 }, ...statuses.map(() => ({ wch: 15 })), { wch: 16 }];
       detailsSheet["!rows"] = [{ hpt: 32 }, { hpt: 21 }, { hpt: 24 }, { hpt: 22 }, { hpt: 8 }, { hpt: 28 }, ...detailData.map(() => ({ hpt: 21 }))];
       detailsSheet["!autofilter"] = { ref: `A6:${XLSX.utils.encode_cell({ r: detailsRows.length - 1, c: lastCol })}` };
       detailsSheet["!views"] = [{ state: "frozen", ySplit: headerRow + 1, topLeftCell: `A${headerRow + 2}`, activePane: "bottomLeft" }];
@@ -269,10 +290,10 @@ export default function AwfarKanbanPage({ user }) {
           cell.s = {
             fill: { fgColor: { rgb: row % 2 ? "F2F7F2" : "FFFFFF" } },
             font: { color: { rgb: "26382D" }, bold: col === lastCol },
-            alignment: { vertical: "center", horizontal: col >= 5 ? "center" : "left" },
+            alignment: { vertical: "center", horizontal: col >= 3 ? "center" : "left" },
             border: { bottom: { style: "thin", color: { rgb: "D9E3DA" } } },
           };
-          if (col >= 5 && cell.v !== null && cell.v !== undefined) cell.z = "#,##0";
+          if (col >= 3 && cell.v !== null && cell.v !== undefined) cell.z = "#,##0";
         }
       }
 
@@ -285,18 +306,16 @@ export default function AwfarKanbanPage({ user }) {
         return [
           employee.fullName,
           employee.awfarUser,
-          employee.employeeType || "",
-          employee.teamName || "Unassigned",
           ...employeeStatusTotals,
-          employeeStatusTotals.reduce((sum, count) => sum + count, 0),
+          (employee.campaigns || []).reduce((sum, campaign) => sum + (Number(campaign.totalContacts) || 0), 0),
         ];
       });
-      const summaryHeaders = ["Employee", "Awfar User", "Employee Type", "Team", ...statuses.map((status) => status.label), "Status Total"];
+      const summaryHeaders = ["Employee", "Awfar User", ...statuses.map((status) => status.label), "Total Contacts"];
       const summaryRows = [
-        ["NORTHSTAR | AWFAR KANBAN SUMMARY"],
+        ["NORTHSTAR | AWFAR CAMPAIGN SUMMARY"],
         [`Generated: ${generatedAt.toLocaleString()}`],
-        [`Team filter: ${teamFilter === "all" ? "All teams" : teamFilter} | Campaign filter: ${campaignFilter === "all" ? "All campaigns" : campaignFilter} | Search: ${(query || "").trim() || "All employees"}`],
-        ["Employees", employeesWithCases.length, "Campaigns per employee", report.campaigns?.length || 0, "Employee-campaign rows with cases", positiveCampaigns],
+        [`Campaign filter: ${campaignFilter.length ? campaignFilter.join(", ") : "All campaigns"} | Employees: ${employeeFilter.length ? employeeFilter.map((id) => availableEmployees.find((employee) => employee.employeeId === id)?.fullName || id).join(", ") : "All employees"} | Search: ${(query || "").trim() || "All employees"}`],
+        ["Employees", employeesWithCases.length, "Campaigns", report.campaigns?.length || 0, "Employee-campaign rows with cases", positiveCampaigns],
         ["Unavailable campaign statuses", (report.failedJobs || []).length, "Report refreshed", report.fetchedAt ? new Date(report.fetchedAt).toLocaleString() : "Unknown"],
         ["Note", "Unavailable status values are excluded from totals."],
         [],
@@ -309,7 +328,7 @@ export default function AwfarKanbanPage({ user }) {
         { s: { r: 0, c: 0 }, e: { r: 0, c: summaryLastCol } },
         { s: { r: 5, c: 1 }, e: { r: 5, c: summaryLastCol } },
       ];
-      summarySheet["!cols"] = [{ wch: 25 }, { wch: 22 }, { wch: 17 }, { wch: 22 }, ...statuses.map(() => ({ wch: 15 })), { wch: 16 }];
+      summarySheet["!cols"] = [{ wch: 25 }, { wch: 22 }, ...statuses.map(() => ({ wch: 15 })), { wch: 16 }];
       summarySheet["!rows"] = [{ hpt: 32 }, { hpt: 21 }, { hpt: 22 }, { hpt: 22 }, { hpt: 22 }, { hpt: 22 }, { hpt: 8 }, { hpt: 28 }, ...employeeRows.map(() => ({ hpt: 22 }))];
       summarySheet["!autofilter"] = { ref: `A8:${XLSX.utils.encode_cell({ r: summaryRows.length - 1, c: summaryLastCol })}` };
       summarySheet["!views"] = [{ state: "frozen", ySplit: 8, topLeftCell: "A9", activePane: "bottomLeft" }];
@@ -335,10 +354,10 @@ export default function AwfarKanbanPage({ user }) {
           cell.s = {
             fill: { fgColor: { rgb: row % 2 ? "F2F7F2" : "FFFFFF" } },
             font: { color: { rgb: "26382D" }, bold: col === summaryLastCol },
-            alignment: { vertical: "center", horizontal: col >= 4 ? "center" : "left" },
+            alignment: { vertical: "center", horizontal: col >= 2 ? "center" : "left" },
             border: { bottom: { style: "thin", color: { rgb: "D9E3DA" } } },
           };
-          if (col >= 4 && cell.v !== null && cell.v !== undefined) cell.z = "#,##0";
+          if (col >= 2 && cell.v !== null && cell.v !== undefined) cell.z = "#,##0";
         }
       }
 
@@ -388,8 +407,8 @@ export default function AwfarKanbanPage({ user }) {
       }
 
       // Campaign Breakdown Sheet
-      const campaignHeaders = ["#", "Campaign", "Employees with cases", ...statuses.map((status) => status.label), "Total"];
-      const campaignRows = (campaignStats || []).map((campaign, index) => [
+      const campaignHeaders = ["#", "Campaign", "Employees", ...statuses.map((status) => status.label), "Total Contacts"];
+      const campaignRows = (filteredCampaignStats || []).map((campaign, index) => [
         index + 1,
         campaign.name,
         campaign.employees,
@@ -399,8 +418,8 @@ export default function AwfarKanbanPage({ user }) {
       const campaignSheetRows = [
         ["NORTHSTAR | AWFAR CAMPAIGN BREAKDOWN"],
         [`Generated: ${generatedAt.toLocaleString()}`],
-        [`Campaign filter: ${campaignFilter === "all" ? "All campaigns" : campaignFilter} | Search: ${(query || "").trim() || "All employees"}`],
-        ["Campaigns", campaignStats?.length || 0, "Total cases across all campaigns", (campaignStats || []).reduce((sum, c) => sum + c.total, 0).toLocaleString()],
+        [`Employee table campaigns: ${campaignFilter.length ? campaignFilter.join(", ") : "All campaigns"} | Employees: ${employeeFilter.length ? employeeFilter.map((id) => availableEmployees.find((employee) => employee.employeeId === id)?.fullName || id).join(", ") : "All employees"} | Breakdown campaigns: ${breakdownCampaignFilter.length ? breakdownCampaignFilter.join(", ") : "All campaigns"} | Search: ${(query || "").trim() || "All employees"}`],
+        ["Campaigns", filteredCampaignStats?.length || 0, "Total contacts", (filteredCampaignStats || []).reduce((sum, c) => sum + c.total, 0).toLocaleString()],
         [],
         campaignHeaders,
         ...campaignRows,
@@ -447,15 +466,15 @@ export default function AwfarKanbanPage({ user }) {
       XLSX.utils.book_append_sheet(workbook, campaignSheet, "Campaign Breakdown");
       XLSX.utils.book_append_sheet(workbook, qualitySheet, "Data Quality");
       workbook.Props = {
-        Title: "Awfar Kanban Report",
+        Title: "Awfar Campaign Report",
         Subject: `Awfar campaign statuses · ${generatedAt.toLocaleDateString()}`,
         Author: "Northstar Quality Operations",
       };
       const datePart = generatedAt.toISOString().slice(0, 10);
-      XLSX.writeFile(workbook, `Awfar_Kanban_${datePart}.xlsx`, { compression: true });
+      XLSX.writeFile(workbook, `Awfar_Campaign_${datePart}.xlsx`, { compression: true });
       setExportMessage(`Exported ${employeesWithCases.length} employees and ${detailData.length} campaign rows using the current filters.`);
     } catch (exportError) {
-      console.error("Awfar Kanban Excel export failed:", exportError);
+      console.error("Awfar Campaign Excel export failed:", exportError);
       setError("Excel export failed. Please try again.");
     } finally {
       setExporting(false);
@@ -466,22 +485,32 @@ export default function AwfarKanbanPage({ user }) {
     <section className="awfar-kanban-page">
       <header className="awfar-kanban-heading">
         <div>
-          <span className="awfar-kanban-eyebrow">AWFAR CAMPAIGN MONITOR</span>
-          <h2><Layers size={22} /> Awfar Kanban</h2>
-          <p>Campaign cases grouped by employee Awfar User and current status.</p>
+          <span className="awfar-kanban-eyebrow">OPERATIONS · LIVE OVERVIEW</span>
+          <h2><Layers size={22} /> Awfar Campaign</h2>
+          <p>Campaign activity, agent assignments, and contact status in one clear view.</p>
         </div>
-        <button type="button" className="awfar-kanban-refresh" onClick={() => void loadReport(true)} disabled={loading || refreshing}>
-          <RefreshCw size={15} className={refreshing ? "is-spinning" : ""} />
-          {refreshing ? "Refreshing..." : "Refresh report"}
-        </button>
-        <button type="button" className="awfar-kanban-export" onClick={() => void exportExcel()} disabled={!report || loading || exporting || !employeesWithCases?.length}>
-          {exporting ? <RefreshCw size={15} className="is-spinning" /> : <FileSpreadsheet size={15} />}
-          {exporting ? "Preparing Excel..." : "Export Excel"}
-        </button>
+        <div className="awfar-kanban-actions">
+          <button type="button" className="awfar-kanban-refresh" onClick={async () => {
+            const cacheResult = await window.qaDesk.pageCache.refreshPage();
+            if (!cacheResult?.ok) {
+              setError(cacheResult?.message || "Campaign cache could not be refreshed.");
+              return;
+            }
+            await loadReport(true);
+          }} disabled={loading || refreshing}>
+            <RefreshCw size={15} className={refreshing ? "is-spinning" : ""} />
+            {refreshing ? "Refreshing..." : "Refresh data"}
+          </button>
+          <button type="button" className="awfar-kanban-export" onClick={() => void exportExcel()} disabled={!report || loading || exporting || !employeesWithCases?.length}>
+            {exporting ? <RefreshCw size={15} className="is-spinning" /> : <FileSpreadsheet size={15} />}
+            {exporting ? "Preparing Excel..." : "Export Excel"}
+          </button>
+        </div>
       </header>
 
       {error && <div className="awfar-kanban-error" role="alert">{error}</div>}
       {exportMessage && <div className="awfar-kanban-export-message" role="status"><Download size={14} />{exportMessage}</div>}
+      {report?.warning && <div className="awfar-kanban-warning" role="status">{report.warning}</div>}
       {report?.failedJobs?.length > 0 && (
         <div className="awfar-kanban-warning" role="status">
           Some campaign statuses could not be loaded after retries ({report.failedJobs.length}). Unavailable values are shown as —. {report.failedJobs.slice(0, 5).map((job) => `${job.campaignName} / ${job.statusLabel}: ${job.message}`).join(" · ")}
@@ -490,10 +519,10 @@ export default function AwfarKanbanPage({ user }) {
       )}
 
       <section className="awfar-kanban-stats" aria-label="Report summary">
-        <article><Users size={17} /><span>Employees with cases</span><strong className="is-live">{report ? employeesWithCases.length : "—"}</strong></article>
-        <article><Layers size={17} /><span>Campaigns per employee</span><strong className="is-live">{report?.campaigns.length || "—"}</strong></article>
+        <article><Users size={17} /><span>Employees in campaigns</span><strong className="is-live">{report ? employeesWithCases.length : "—"}</strong></article>
+        <article><Layers size={17} /><span>Campaigns</span><strong className="is-live">{report?.campaigns?.length ?? "—"}</strong></article>
         <article><span className="awfar-kanban-stat-dot" /><span>Employee campaigns with cases</span><strong className="is-live">{report ? positiveCampaigns : "—"}</strong></article>
-        <small className="awfar-kanban-live-indicator"><CircleDot size={12} className="is-pulsing" />{fromCache ? "Loaded from cache · Refreshing..." : (report?.fetchedAt ? `Live · Updated ${new Date(report.fetchedAt).toLocaleTimeString()}${lastAutoRefresh ? " (auto-refreshed)" : ""}` : "Click refresh to load live data")}</small>
+        <small className="awfar-kanban-live-indicator"><CircleDot size={12} className="is-pulsing" />{report?.stale ? "Showing last successful update" : (report?.fetchedAt ? `Live · Updated ${new Date(report.fetchedAt).toLocaleTimeString()}${lastAutoRefresh ? " (auto-refreshed)" : ""}` : "Click refresh to load live data")}</small>
       </section>
 
       {totalCampaignStats && (
@@ -501,8 +530,8 @@ export default function AwfarKanbanPage({ user }) {
           <div className="awfar-kanban-totals-header">
             <div>
               <span className="awfar-kanban-eyebrow">TOTAL CAMPAIGN STATISTICS</span>
-              <h3>All campaigns across all employees</h3>
-              <p>Real-time totals for all campaign statuses · Auto-refreshing every 30s</p>
+              <h3>Campaign performance</h3>
+              <p>Contact totals reported by Awfar · Refreshes automatically every minute</p>
             </div>
             <div className="awfar-kanban-totals-live">
               <CircleDot size={14} className="is-pulsing" />
@@ -515,7 +544,7 @@ export default function AwfarKanbanPage({ user }) {
               <div className="awfar-kanban-total-content">
                 <span className="awfar-kanban-total-label">Grand Total</span>
                 <strong className="awfar-kanban-total-value is-live">{totalCampaignStats.grandTotal.toLocaleString()}</strong>
-                <small className="awfar-kanban-total-sub">All statuses combined</small>
+                <small className="awfar-kanban-total-sub">Total contacts</small>
               </div>
             </div>
             {totalCampaignStats.statuses && totalCampaignStats.statuses.map((status) => (
@@ -536,8 +565,8 @@ export default function AwfarKanbanPage({ user }) {
           <div className="awfar-kanban-campaigns-header">
             <div>
               <span className="awfar-kanban-eyebrow">CAMPAIGN BREAKDOWN</span>
-              <h3>Individual campaign statistics</h3>
-              <p>Detailed breakdown for each campaign across all employees</p>
+              <h3>{breakdownCampaignFilter.length === 0 ? "Compare campaigns" : breakdownCampaignFilter.length === 1 ? breakdownCampaignFilter[0] : "Selected campaigns"}</h3>
+              <p>{breakdownCampaignFilter.length === 0 ? "Compare campaign agents and status totals, or select multiple campaigns." : `Showing status totals for ${breakdownCampaignFilter.length} selected campaign${breakdownCampaignFilter.length === 1 ? "" : "s"}.`}</p>
             </div>
             <div className="awfar-kanban-totals-live">
               <CircleDot size={14} className="is-pulsing" />
@@ -545,7 +574,7 @@ export default function AwfarKanbanPage({ user }) {
             </div>
           </div>
           <div className="awfar-kanban-campaigns-filters">
-            <label className="awfar-kanban-campaign-search"><Search size={16} /><input value={campaignSearch} onChange={(event) => setCampaignSearch(event.target.value)} placeholder="Search campaigns..." aria-label="Search campaigns" /></label>
+            <CampaignMultiSelect campaigns={campaigns} selectedCampaigns={breakdownCampaignFilter} onChange={setBreakdownCampaignFilter} label="Campaigns" />
             <label><span>Status</span><select value={statusFilter} onChange={(event) => setStatusFilter(event.target.value)}><option value="all">All statuses</option>{report.statuses && report.statuses.map((status) => <option key={status.key} value={status.key}>{status.label}</option>)}</select></label>
           </div>
           <div className="awfar-kanban-campaigns-list">
@@ -554,7 +583,7 @@ export default function AwfarKanbanPage({ user }) {
                 <div className="awfar-kanban-campaign-card-header">
                   <div>
                     <h4>{campaign.name}</h4>
-                    <p>{campaign.employees} employee{campaign.employees !== 1 ? 's' : ''} with cases</p>
+                    <p>{campaign.employees} employee{campaign.employees !== 1 ? 's' : ''} assigned</p>
                   </div>
                   <div className="awfar-kanban-campaign-total">
                     <span className="awfar-kanban-campaign-total-label">Total</span>
@@ -578,15 +607,15 @@ export default function AwfarKanbanPage({ user }) {
       )}
 
       <div className="awfar-kanban-filters">
-        <label className="awfar-kanban-search"><Search size={16} /><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search employee, Awfar User or team" aria-label="Search Awfar Kanban employees" /></label>
-        <label><span>Team</span><select value={teamFilter} onChange={(event) => setTeamFilter(event.target.value)}><option value="all">All teams</option>{(teams || []).map((team) => <option key={team} value={team}>{team}</option>)}</select></label>
-        <label><span>Campaign</span><select value={campaignFilter} onChange={(event) => setCampaignFilter(event.target.value)}><option value="all">All campaigns</option>{(campaigns || []).map((campaign) => <option key={campaign} value={campaign}>{campaign}</option>)}</select></label>
+        <label className="awfar-kanban-search"><Search size={16} /><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search employee or Awfar username" aria-label="Search Awfar Campaign employees" /></label>
+        <EmployeeMultiSelect employees={availableEmployees} selectedEmployees={employeeFilter} onChange={setEmployeeFilter} />
+        <CampaignMultiSelect campaigns={campaigns} selectedCampaigns={campaignFilter} onChange={setCampaignFilter} label="Campaigns" />
       </div>
 
       {loading ? (
         <div className="awfar-kanban-loading">Loading campaign statuses from Awfar...</div>
       ) : report && (!employeesWithCases || employeesWithCases.length === 0) ? (
-        <div className="awfar-kanban-empty">{report.employees?.length ? "No matching employees have cases in the loaded campaign statuses." : "No active employees have an Awfar User value assigned."}</div>
+        <div className="awfar-kanban-empty">{report.employees?.length ? "No agents match the selected campaign or search." : "No agents were returned by the Awfar platform."}</div>
       ) : report && (
         <div className="awfar-kanban-table-wrap">
           <table className="awfar-kanban-table">
@@ -594,22 +623,20 @@ export default function AwfarKanbanPage({ user }) {
               <tr>
                 <th>Employee</th>
                 <th>Awfar User</th>
-                <th>Team</th>
                 <th>Campaign</th>
                 {report.statuses && report.statuses.map((status) => <th key={status.key} className={`status-${status.key}`}>{status.label}</th>)}
-                <th>All statuses</th>
+                <th>Total contacts</th>
               </tr>
             </thead>
             <tbody>
               {(employeesWithCases || []).flatMap((employee) => (employee.campaigns || []).map((campaign) => {
                 const failedKeys = new Set((report.failedJobs || []).filter((job) => job.campaignName === campaign.name).map((job) => job.statusKey));
                 const counts = (report.statuses || []).map((status) => failedKeys.has(status.key) ? null : Number(campaign.counts?.[status.key]) || 0);
-                const total = counts.reduce((sum, count) => sum + (count || 0), 0);
+                const total = Number(campaign.totalContacts) || 0;
                 return (
                   <tr key={`${employee.employeeId}-${campaign.name}`} className={total > 0 ? "has-cases" : ""}>
-                    <td><strong>{employee.fullName}</strong><small>{employee.employeeType}</small></td>
+                    <td><strong>{employee.fullName}</strong></td>
                     <td>{employee.awfarUser}</td>
-                    <td>{employee.teamName}</td>
                     <td className="awfar-kanban-campaign">{campaign.name}</td>
                     {(report.statuses || []).map((status, index) => {
                       const unavailable = failedKeys.has(status.key);
@@ -623,7 +650,7 @@ export default function AwfarKanbanPage({ user }) {
           </table>
         </div>
       )}
-      {report && <footer className="awfar-kanban-footer"><CircleDot size={10} className="is-pulsing" />{fromCache ? "Loading fresh data..." : `${(employeesWithCases || []).length} employees · ${positiveCampaigns} employee-campaign rows have cases · Unread is an independent status filter and can overlap other statuses · Auto-refreshing every 30s`}</footer>}
+      {report && <footer className="awfar-kanban-footer"><CircleDot size={10} className="is-pulsing" />{(employeesWithCases || []).length} employees · {positiveCampaigns} employee-campaign rows have cases · Unread is an independent status and may overlap other counts · Auto-refresh every 60 seconds</footer>}
     </section>
   );
 }

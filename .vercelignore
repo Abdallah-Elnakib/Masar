@@ -1,0 +1,10 @@
+node_modules/
+dist/
+release/
+awfar-service/
+electron/
+src/
+scripts/
+tests/
+api/**/*.test.*
+.git/

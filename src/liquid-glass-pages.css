@@ -1,0 +1,752 @@
+:root {
+  --liquid-glass-light: rgba(255, 255, 255, 0.62);
+  --liquid-glass-light-raised: rgba(255, 255, 255, 0.76);
+  --liquid-glass-light-border: rgba(255, 255, 255, 0.78);
+  --liquid-glass-dark: rgba(27, 38, 32, 0.7);
+  --liquid-glass-dark-raised: rgba(37, 51, 43, 0.78);
+  --liquid-glass-dark-border: rgba(205, 230, 211, 0.16);
+  --liquid-glass-blur: saturate(155%) blur(18px);
+}
+
+.awfar-kanban-page,
+.coaching-page,
+.training-page,
+.evaluation-page-wrapper,
+.training-review-page,
+.performance-page,
+.reports-page,
+.monitoring-page,
+.database-browser-page,
+.support-page,
+.ai-support-page,
+.custom-kpi-page,
+.settings-page,
+.call-selection-page {
+  color: var(--ink, #26352e);
+}
+
+.awfar-kanban-page :is(.awfar-kanban-heading, .awfar-kanban-stats, .awfar-kanban-totals, .awfar-kanban-campaigns-grid, .awfar-kanban-filters, .awfar-kanban-table-wrap),
+.coaching-page :is(.coaching-overview, .coaching-directory, .coaching-dialog, .coaching-report-dialog),
+.training-page :is(.page-header, .stat-card, .content-section, .trainee-card),
+.evaluation-page-wrapper :is(.page-header, .evaluation-content, .evaluation-panel),
+.training-review-page :is(.page-header, .content-section, .review-card),
+.performance-page :is(.perf-header, .perf-section, .perf-table-container, .perf-history-config, .perf-history-results, .perf-team-card, .perf-employee-card),
+.reports-page :is(.reports-header, .reports-metric-tabs, .reports-summary article, .reports-team-card, .reports-chart-card),
+.monitoring-page :is(.monitoring-accounts-panel, .monitoring-events-panel, .monitoring-device-access-card, .monitor-metric-card),
+.database-browser-page :is(.database-browser-toolbar, .database-browser-list, .database-browser-safety-note, .database-browser-empty),
+.support-page :is(.support-hero, .support-stat-card, .support-panel),
+.ai-support-page :is(.ai-support-shell, .ai-support-local, .ai-support-composer-shell, .ai-support-report, .ai-support-chart-card),
+.custom-kpi-page :is(.custom-kpi-header, .custom-kpi-selector, .custom-kpi-content, .kpi-details, .kpi-tab),
+.settings-page :is(.settings-page-heading, .settings-tabs, .settings-panel, .settings-account-card, .settings-request-row),
+.call-selection-page :is(.page-header, .system-selection, .date-filters, .calls-list, .call-card, .call-preview, .pagination-bar, .empty-state, .loading-state, .empty-calls) {
+  border: 1px solid var(--liquid-glass-light-border);
+  background-color: var(--liquid-glass-light);
+  -webkit-backdrop-filter: var(--liquid-glass-blur);
+  backdrop-filter: var(--liquid-glass-blur);
+  box-shadow:
+    0 14px 36px rgba(34, 54, 43, 0.075),
+    0 1px 0 rgba(255, 255, 255, 0.72) inset;
+}
+
+.awfar-kanban-page :is(.awfar-kanban-heading, .awfar-kanban-stats, .awfar-kanban-totals, .awfar-kanban-campaigns-grid, .awfar-kanban-filters, .awfar-kanban-table-wrap),
+.coaching-page :is(.coaching-overview, .coaching-directory),
+.training-page :is(.page-header, .stat-card, .content-section, .trainee-card),
+.evaluation-page-wrapper :is(.page-header, .evaluation-content, .evaluation-panel),
+.training-review-page :is(.page-header, .content-section, .review-card),
+.performance-page :is(.perf-header, .perf-section, .perf-table-container, .perf-history-config, .perf-history-results, .perf-team-card, .perf-employee-card),
+.reports-page :is(.reports-header, .reports-metric-tabs, .reports-summary article, .reports-team-card, .reports-chart-card),
+.monitoring-page :is(.monitoring-accounts-panel, .monitoring-events-panel, .monitoring-device-access-card, .monitor-metric-card),
+.database-browser-page :is(.database-browser-toolbar, .database-browser-list, .database-browser-safety-note, .database-browser-empty),
+.support-page :is(.support-hero, .support-stat-card, .support-panel),
+.ai-support-page :is(.ai-support-shell, .ai-support-local, .ai-support-composer-shell, .ai-support-report, .ai-support-chart-card),
+.custom-kpi-page :is(.custom-kpi-header, .custom-kpi-selector, .custom-kpi-content, .kpi-details, .kpi-tab),
+.settings-page :is(.settings-page-heading, .settings-tabs, .settings-panel, .settings-account-card, .settings-request-row),
+.call-selection-page :is(.page-header, .system-selection, .date-filters, .calls-list, .call-card, .call-preview, .pagination-bar, .empty-state, .loading-state, .empty-calls) {
+  border-radius: 18px;
+}
+
+.awfar-kanban-page :is(.awfar-kanban-total-card, .awfar-kanban-campaign-card),
+.coaching-page :is(.coaching-team, .coaching-person-card, .coaching-session-card),
+.training-page :is(.training-notice, .training-stats .stat-card),
+.evaluation-page-wrapper :is(.evaluation-card, .call-card),
+.training-review-page :is(.review-item, .review-summary),
+.performance-page :is(.perf-team-card, .perf-employee-card),
+.monitoring-page :is(.monitoring-health-banner, .monitoring-event),
+.database-browser-page .database-browser-record,
+.support-page .support-ticket,
+.ai-support-page :is(.ai-support-capability, .ai-support-starters button, .ai-support-prompt),
+.custom-kpi-page :is(.kpi-tab, .kpi-detail-item),
+.settings-page :is(.settings-status-summary article, .settings-accounts-toolbar),
+.call-selection-page :is(.system-button, .search-bar, .answer-filter, .call-info) {
+  border: 1px solid rgba(103, 137, 115, 0.16);
+  background-color: rgba(255, 255, 255, 0.48);
+  -webkit-backdrop-filter: saturate(145%) blur(12px);
+  backdrop-filter: saturate(145%) blur(12px);
+}
+
+.awfar-kanban-page :is(.awfar-kanban-heading, .awfar-kanban-totals, .awfar-kanban-campaigns-grid, .awfar-kanban-table-wrap),
+.coaching-page :is(.coaching-overview, .coaching-directory),
+.training-page :is(.page-header, .stat-card, .content-section, .trainee-card),
+.evaluation-page-wrapper :is(.page-header, .evaluation-card),
+.training-review-page :is(.page-header, .content-section),
+.performance-page :is(.perf-header, .perf-section, .perf-table-container, .perf-history-config, .perf-history-results, .perf-team-card, .perf-employee-card),
+.reports-page :is(.reports-header, .reports-metric-tabs, .reports-summary article, .reports-team-card, .reports-chart-card),
+.monitoring-page :is(.monitoring-accounts-panel, .monitoring-events-panel, .monitor-metric-card),
+.database-browser-page :is(.database-browser-toolbar, .database-browser-list),
+.support-page :is(.support-hero, .support-stat-card, .support-panel),
+.ai-support-page :is(.ai-support-shell, .ai-support-local, .ai-support-composer-shell, .ai-support-report, .ai-support-chart-card),
+.custom-kpi-page :is(.custom-kpi-header, .custom-kpi-selector, .custom-kpi-content, .kpi-details),
+.settings-page :is(.settings-page-heading, .settings-tabs, .settings-panel, .settings-account-card),
+.call-selection-page :is(.page-header, .system-selection, .date-filters, .calls-list, .call-card, .call-preview, .pagination-bar) {
+  transition: background-color 180ms ease, border-color 180ms ease, box-shadow 180ms ease, transform 180ms ease;
+}
+
+.awfar-kanban-page :is(.awfar-kanban-total-card, .awfar-kanban-campaign-card):hover,
+.coaching-page .coaching-overview:hover,
+.training-page .trainee-card:hover,
+.performance-page :is(.perf-team-card, .perf-employee-card):hover,
+.reports-page :is(.reports-team-card, .reports-chart-card):hover,
+.support-page .support-ticket:hover,
+.call-selection-page .call-card:hover {
+  border-color: rgba(75, 120, 91, 0.35);
+  box-shadow: 0 18px 38px rgba(34, 54, 43, 0.12), 0 1px 0 rgba(255, 255, 255, 0.8) inset;
+  transform: translateY(-2px);
+}
+
+.awfar-kanban-page :is(.awfar-kanban-search, .awfar-kanban-filters select, .awfar-kanban-campaigns-filters select),
+.coaching-page .coaching-search,
+.training-page :is(.search-wrapper, .filter-group select),
+.performance-page :is(input, select),
+.reports-page :is(.reports-filters input, .reports-filters select, .reports-kpi-select select),
+.monitoring-page :is(.monitoring-account-search, .monitoring-filter select),
+.database-browser-page :is(.database-browser-collection select, .database-browser-search),
+.support-page :is(.support-field, .support-search),
+.ai-support-page :is(.ai-support-composer-shell, .ai-support-mode),
+.custom-kpi-page :is(.table-search, .custom-kpi-filters select, .custom-kpi-filters input, .actual-edit input),
+.settings-page :is(input:not([type="checkbox"]):not([type="radio"]):not([type="file"]), select, textarea),
+.call-selection-page :is(.filter-group input, .search-bar, .answer-filter select) {
+  border-color: rgba(89, 125, 101, 0.24);
+  background-color: rgba(255, 255, 255, 0.58);
+  -webkit-backdrop-filter: saturate(140%) blur(10px);
+  backdrop-filter: saturate(140%) blur(10px);
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.78) inset;
+}
+
+.awfar-kanban-page .awfar-kanban-table-wrap,
+.performance-page .perf-table-container,
+.reports-page .reports-team-card,
+.monitoring-page :is(.monitoring-accounts-panel, .monitoring-events-panel),
+.database-browser-page .database-browser-list,
+.custom-kpi-page .custom-kpi-content,
+.call-selection-page :is(.calls-list, .call-preview) {
+  overflow: hidden;
+}
+
+.awfar-kanban-page :is(.awfar-kanban-table tbody tr, .awfar-kanban-campaign-card),
+.reports-page .reports-table tbody tr,
+.monitoring-page .monitoring-account-table tbody tr,
+.custom-kpi-page .custom-kpi-table tbody tr {
+  transition: background-color 160ms ease;
+}
+
+.awfar-kanban-page .awfar-kanban-table tbody tr:nth-child(even),
+.reports-page .reports-table tbody tr:nth-child(even),
+.monitoring-page .monitoring-account-table tbody tr:nth-child(even),
+.custom-kpi-page .custom-kpi-table tbody tr:nth-child(even) {
+  background-color: rgba(93, 124, 101, 0.035);
+}
+
+.awfar-kanban-page .awfar-kanban-table th,
+.performance-page :is(.perf-table-container th, .perf-history-results th),
+.reports-page .reports-table th,
+.monitoring-page .monitoring-account-table th,
+.custom-kpi-page .custom-kpi-table th {
+  -webkit-backdrop-filter: saturate(150%) blur(12px);
+  backdrop-filter: saturate(150%) blur(12px);
+}
+
+.coaching-page :is(.coaching-dialog, .coaching-report-dialog),
+.training-page .modal-content,
+.evaluation-page-wrapper .modal-content,
+.training-review-page .modal-content,
+.performance-page .modal-content,
+.custom-kpi-page .modal-content,
+.settings-page :is(.settings-dialog, .settings-modal) {
+  border: 1px solid var(--liquid-glass-light-border);
+  background: rgba(249, 253, 250, 0.82);
+  -webkit-backdrop-filter: saturate(165%) blur(24px);
+  backdrop-filter: saturate(165%) blur(24px);
+  box-shadow: 0 24px 70px rgba(20, 38, 27, 0.2), 0 1px 0 rgba(255, 255, 255, 0.88) inset;
+}
+
+.coaching-page :is(.coaching-dialog-header, .coaching-directory-header, .coaching-team-header),
+.training-page .section-header,
+.custom-kpi-page .table-toolbar,
+.settings-page .settings-panel-heading,
+.support-page :is(.support-panel-heading, .support-inbox-heading),
+.monitoring-page :is(.monitoring-accounts-toolbar, .monitoring-events-heading),
+.database-browser-page .database-browser-toolbar {
+  border-color: rgba(94, 126, 104, 0.14);
+  background-color: rgba(255, 255, 255, 0.3);
+}
+
+.call-selection-page .call-card.selected,
+.custom-kpi-page .kpi-tab.active {
+  border-color: rgba(66, 111, 82, 0.45);
+  background: rgba(105, 154, 119, 0.14);
+  box-shadow: 0 0 0 3px rgba(92, 139, 105, 0.1);
+}
+
+.awfar-kanban-page :is(.awfar-kanban-export, .awfar-kanban-refresh),
+.training-page :is(.primary-button, .secondary-button, .success-button, .warning-button),
+.performance-page :is(button, .period-button),
+.reports-page .reports-export-button,
+.monitoring-page .monitoring-refresh,
+.database-browser-page :is(.database-browser-refresh, .database-browser-pagination button),
+.support-page .support-button,
+.custom-kpi-page :is(button, .primary-button),
+.settings-page :is(.settings-refresh, .settings-primary-button),
+.call-selection-page :is(.refresh-button, .proceed-button, .call-play-button) {
+  transition: transform 160ms ease, box-shadow 160ms ease, border-color 160ms ease, background-color 160ms ease;
+}
+
+.awfar-kanban-page :is(button, a),
+.coaching-page :is(button, a),
+.training-page :is(button, a),
+.performance-page :is(button, a),
+.reports-page :is(button, a),
+.monitoring-page :is(button, a),
+.database-browser-page :is(button, a),
+.support-page :is(button, a),
+.ai-support-page :is(button, a),
+.custom-kpi-page :is(button, a),
+.settings-page :is(button, a),
+.call-selection-page :is(button, a) {
+  -webkit-tap-highlight-color: transparent;
+}
+
+body[data-theme="dark"] .awfar-kanban-page,
+body[data-theme="dark"] .coaching-page,
+body[data-theme="dark"] .training-page,
+body[data-theme="dark"] .evaluation-page-wrapper,
+body[data-theme="dark"] .training-review-page,
+body[data-theme="dark"] .performance-page,
+body[data-theme="dark"] .reports-page,
+body[data-theme="dark"] .monitoring-page,
+body[data-theme="dark"] .database-browser-page,
+body[data-theme="dark"] .support-page,
+body[data-theme="dark"] .ai-support-page,
+body[data-theme="dark"] .custom-kpi-page,
+body[data-theme="dark"] .settings-page,
+body[data-theme="dark"] .call-selection-page {
+  color: var(--dark-text, #edf4ef);
+}
+
+body[data-theme="dark"] .awfar-kanban-page :is(.awfar-kanban-heading, .awfar-kanban-stats, .awfar-kanban-totals, .awfar-kanban-campaigns-grid, .awfar-kanban-filters, .awfar-kanban-table-wrap),
+body[data-theme="dark"] .coaching-page :is(.coaching-overview, .coaching-directory, .coaching-dialog, .coaching-report-dialog),
+body[data-theme="dark"] .training-page :is(.page-header, .stat-card, .content-section, .trainee-card),
+body[data-theme="dark"] .evaluation-page-wrapper :is(.page-header, .evaluation-content, .evaluation-panel),
+body[data-theme="dark"] .training-review-page :is(.page-header, .content-section, .review-card),
+body[data-theme="dark"] .performance-page :is(.perf-header, .perf-section, .perf-table-container, .perf-history-config, .perf-history-results, .perf-team-card, .perf-employee-card),
+body[data-theme="dark"] .reports-page :is(.reports-header, .reports-metric-tabs, .reports-summary article, .reports-team-card, .reports-chart-card),
+body[data-theme="dark"] .monitoring-page :is(.monitoring-accounts-panel, .monitoring-events-panel, .monitoring-device-access-card, .monitor-metric-card),
+body[data-theme="dark"] .database-browser-page :is(.database-browser-toolbar, .database-browser-list, .database-browser-empty),
+body[data-theme="dark"] .support-page :is(.support-hero, .support-stat-card, .support-panel),
+body[data-theme="dark"] .ai-support-page :is(.ai-support-shell, .ai-support-local, .ai-support-composer-shell, .ai-support-report, .ai-support-chart-card),
+body[data-theme="dark"] .custom-kpi-page :is(.custom-kpi-header, .custom-kpi-selector, .custom-kpi-content, .kpi-details, .kpi-tab),
+body[data-theme="dark"] .settings-page :is(.settings-page-heading, .settings-tabs, .settings-panel, .settings-account-card, .settings-request-row),
+body[data-theme="dark"] .call-selection-page :is(.page-header, .system-selection, .date-filters, .calls-list, .call-card, .call-preview, .pagination-bar, .empty-state, .loading-state, .empty-calls) {
+  border-color: var(--liquid-glass-dark-border);
+  background-color: var(--liquid-glass-dark);
+  -webkit-backdrop-filter: var(--liquid-glass-blur);
+  backdrop-filter: var(--liquid-glass-blur);
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.22), 0 1px 0 rgba(235, 248, 239, 0.055) inset;
+}
+
+body[data-theme="dark"] .awfar-kanban-page :is(.awfar-kanban-total-card, .awfar-kanban-campaign-card),
+body[data-theme="dark"] .coaching-page :is(.coaching-team, .coaching-person-card, .coaching-session-card),
+body[data-theme="dark"] .training-page :is(.training-notice, .training-stats .stat-card),
+body[data-theme="dark"] .evaluation-page-wrapper :is(.evaluation-card, .call-card),
+body[data-theme="dark"] .training-review-page :is(.review-item, .review-summary),
+body[data-theme="dark"] .performance-page :is(.perf-team-card, .perf-employee-card),
+body[data-theme="dark"] .monitoring-page :is(.monitoring-health-banner, .monitoring-event),
+body[data-theme="dark"] .database-browser-page .database-browser-record,
+body[data-theme="dark"] .support-page .support-ticket,
+body[data-theme="dark"] .ai-support-page :is(.ai-support-capability, .ai-support-starters button, .ai-support-prompt),
+body[data-theme="dark"] .custom-kpi-page :is(.kpi-tab, .kpi-detail-item),
+body[data-theme="dark"] .settings-page :is(.settings-status-summary article, .settings-accounts-toolbar),
+body[data-theme="dark"] .call-selection-page :is(.system-button, .search-bar, .answer-filter, .call-info) {
+  border-color: rgba(190, 221, 198, 0.15);
+  background-color: rgba(34, 48, 39, 0.72);
+  -webkit-backdrop-filter: saturate(150%) blur(13px);
+  backdrop-filter: saturate(150%) blur(13px);
+}
+
+body[data-theme="dark"] .awfar-kanban-page :is(.awfar-kanban-search, .awfar-kanban-filters select, .awfar-kanban-campaigns-filters select),
+body[data-theme="dark"] .coaching-page .coaching-search,
+body[data-theme="dark"] .training-page :is(.search-wrapper, .filter-group select),
+body[data-theme="dark"] .performance-page :is(input, select),
+body[data-theme="dark"] .reports-page :is(.reports-filters input, .reports-filters select, .reports-kpi-select select),
+body[data-theme="dark"] .monitoring-page :is(.monitoring-account-search, .monitoring-filter select),
+body[data-theme="dark"] .database-browser-page :is(.database-browser-collection select, .database-browser-search),
+body[data-theme="dark"] .support-page :is(.support-field, .support-search),
+body[data-theme="dark"] .ai-support-page :is(.ai-support-composer-shell, .ai-support-mode),
+body[data-theme="dark"] .custom-kpi-page :is(.table-search, .custom-kpi-filters select, .custom-kpi-filters input, .actual-edit input),
+body[data-theme="dark"] .settings-page :is(input:not([type="checkbox"]):not([type="radio"]):not([type="file"]), select, textarea),
+body[data-theme="dark"] .call-selection-page :is(.filter-group input, .search-bar, .answer-filter select) {
+  border-color: rgba(188, 219, 196, 0.2);
+  background-color: rgba(20, 30, 24, 0.72);
+  color: #f0f6f1;
+  box-shadow: 0 1px 0 rgba(235, 248, 239, 0.055) inset;
+}
+
+body[data-theme="dark"] .awfar-kanban-page :is(.awfar-kanban-heading, .awfar-kanban-totals, .awfar-kanban-campaigns-grid, .awfar-kanban-table-wrap),
+body[data-theme="dark"] .coaching-page :is(.coaching-overview, .coaching-directory),
+body[data-theme="dark"] .training-page :is(.page-header, .stat-card, .content-section, .trainee-card),
+body[data-theme="dark"] .evaluation-page-wrapper :is(.page-header, .evaluation-card),
+body[data-theme="dark"] .training-review-page :is(.page-header, .content-section),
+body[data-theme="dark"] .performance-page :is(.perf-header, .perf-section, .perf-table-container, .perf-history-config, .perf-history-results, .perf-team-card, .perf-employee-card),
+body[data-theme="dark"] .reports-page :is(.reports-header, .reports-metric-tabs, .reports-summary article, .reports-team-card, .reports-chart-card),
+body[data-theme="dark"] .monitoring-page :is(.monitoring-accounts-panel, .monitoring-events-panel, .monitor-metric-card),
+body[data-theme="dark"] .database-browser-page :is(.database-browser-toolbar, .database-browser-list),
+body[data-theme="dark"] .support-page :is(.support-hero, .support-stat-card, .support-panel),
+body[data-theme="dark"] .ai-support-page :is(.ai-support-shell, .ai-support-local, .ai-support-composer-shell, .ai-support-report, .ai-support-chart-card),
+body[data-theme="dark"] .custom-kpi-page :is(.custom-kpi-header, .custom-kpi-selector, .custom-kpi-content, .kpi-details),
+body[data-theme="dark"] .settings-page :is(.settings-page-heading, .settings-tabs, .settings-panel, .settings-account-card),
+body[data-theme="dark"] .call-selection-page :is(.page-header, .system-selection, .date-filters, .calls-list, .call-card, .call-preview, .pagination-bar) {
+  border-color: var(--liquid-glass-dark-border);
+  background-color: var(--liquid-glass-dark);
+}
+
+body[data-theme="dark"] .awfar-kanban-page :is(.awfar-kanban-total-card, .awfar-kanban-campaign-card),
+body[data-theme="dark"] .coaching-page :is(.coaching-team, .coaching-person-card, .coaching-session-card),
+body[data-theme="dark"] .training-page :is(.training-notice, .training-stats .stat-card),
+body[data-theme="dark"] .evaluation-page-wrapper :is(.evaluation-card, .call-card),
+body[data-theme="dark"] .training-review-page :is(.review-item, .review-summary),
+body[data-theme="dark"] .performance-page :is(.perf-team-card, .perf-employee-card),
+body[data-theme="dark"] .monitoring-page :is(.monitoring-health-banner, .monitoring-event),
+body[data-theme="dark"] .database-browser-page .database-browser-record,
+body[data-theme="dark"] .support-page .support-ticket,
+body[data-theme="dark"] .ai-support-page :is(.ai-support-capability, .ai-support-starters button, .ai-support-prompt),
+body[data-theme="dark"] .custom-kpi-page :is(.kpi-tab, .kpi-detail-item),
+body[data-theme="dark"] .settings-page :is(.settings-status-summary article, .settings-accounts-toolbar),
+body[data-theme="dark"] .call-selection-page :is(.system-button, .search-bar, .answer-filter, .call-info) {
+  border-color: rgba(190, 221, 198, 0.15);
+  background-color: rgba(34, 48, 39, 0.72);
+}
+
+body[data-theme="dark"] .awfar-kanban-page :is(.awfar-kanban-table tbody tr:nth-child(even), .awfar-kanban-table tbody tr:hover),
+body[data-theme="dark"] .reports-page .reports-table tbody tr:nth-child(even),
+body[data-theme="dark"] .monitoring-page .monitoring-account-table tbody tr:nth-child(even),
+body[data-theme="dark"] .custom-kpi-page .custom-kpi-table tbody tr:nth-child(even) {
+  background-color: rgba(202, 229, 208, 0.045);
+}
+
+body[data-theme="dark"] .coaching-page :is(.coaching-dialog, .coaching-report-dialog),
+body[data-theme="dark"] .training-page .modal-content,
+body[data-theme="dark"] .evaluation-page-wrapper .modal-content,
+body[data-theme="dark"] .training-review-page .modal-content,
+body[data-theme="dark"] .performance-page .modal-content,
+body[data-theme="dark"] .custom-kpi-page .modal-content,
+body[data-theme="dark"] .settings-page :is(.settings-dialog, .settings-modal) {
+  border-color: rgba(205, 230, 211, 0.2);
+  background: rgba(26, 38, 31, 0.9);
+  -webkit-backdrop-filter: saturate(165%) blur(24px);
+  backdrop-filter: saturate(165%) blur(24px);
+}
+
+body[data-theme="dark"] .coaching-page :is(.coaching-dialog-header, .coaching-directory-header, .coaching-team-header),
+body[data-theme="dark"] .training-page .section-header,
+body[data-theme="dark"] .custom-kpi-page .table-toolbar,
+body[data-theme="dark"] .settings-page .settings-panel-heading,
+body[data-theme="dark"] .support-page :is(.support-panel-heading, .support-inbox-heading),
+body[data-theme="dark"] .monitoring-page :is(.monitoring-accounts-toolbar, .monitoring-events-heading),
+body[data-theme="dark"] .database-browser-page .database-browser-toolbar {
+  border-color: rgba(190, 221, 198, 0.14);
+  background-color: rgba(222, 241, 227, 0.04);
+}
+
+body[data-theme="dark"] .call-selection-page .call-card.selected,
+body[data-theme="dark"] .custom-kpi-page .kpi-tab.active {
+  border-color: rgba(150, 195, 160, 0.4);
+  background: rgba(104, 157, 117, 0.2);
+  box-shadow: 0 0 0 3px rgba(120, 174, 133, 0.12);
+}
+
+@media (max-width: 760px) {
+  .training-page,
+  .call-selection-page,
+  .settings-page {
+    padding: 16px;
+  }
+
+  .support-page {
+    padding-top: 0;
+  }
+
+  .awfar-kanban-page :is(.awfar-kanban-heading, .awfar-kanban-stats, .awfar-kanban-totals, .awfar-kanban-campaigns-grid),
+  .coaching-page :is(.coaching-overview, .coaching-directory),
+  .training-page :is(.page-header, .content-section),
+  .reports-page :is(.reports-header, .reports-chart-card),
+  .support-page :is(.support-hero, .support-panel),
+  .call-selection-page :is(.page-header, .system-selection, .date-filters, .call-preview) {
+    border-radius: 15px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .awfar-kanban-page *,
+  .coaching-page *,
+  .training-page *,
+  .evaluation-page-wrapper *,
+  .training-review-page *,
+  .performance-page *,
+  .reports-page *,
+  .monitoring-page *,
+  .database-browser-page *,
+  .support-page *,
+  .ai-support-page *,
+  .custom-kpi-page *,
+  .settings-page *,
+  .call-selection-page * {
+    scroll-behavior: auto !important;
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+  }
+}
+
+.app-shell .floating-call-search-window {
+  border-color: rgba(222, 241, 227, 0.62);
+  border-radius: 20px;
+  background: rgba(247, 252, 248, 0.82);
+  -webkit-backdrop-filter: saturate(170%) blur(26px);
+  backdrop-filter: saturate(170%) blur(26px);
+  box-shadow: 0 28px 80px rgba(20, 38, 27, 0.24), 0 1px 0 rgba(255, 255, 255, 0.88) inset;
+}
+
+.app-shell .floating-call-search-titlebar {
+  border-bottom: 1px solid rgba(255, 255, 255, 0.2);
+  background: linear-gradient(120deg, rgba(53, 91, 68, 0.92), rgba(71, 111, 84, 0.78));
+  -webkit-backdrop-filter: saturate(155%) blur(16px);
+  backdrop-filter: saturate(155%) blur(16px);
+}
+
+.app-shell .floating-call-search-result {
+  border: 1px solid rgba(90, 127, 101, 0.18);
+  border-radius: 13px;
+  background: rgba(255, 255, 255, 0.5);
+  -webkit-backdrop-filter: saturate(145%) blur(12px);
+  backdrop-filter: saturate(145%) blur(12px);
+}
+
+body[data-theme="dark"] .app-shell .floating-call-search-window {
+  border-color: rgba(205, 230, 211, 0.2);
+  background: rgba(24, 36, 29, 0.88);
+  color: #edf4ef;
+  box-shadow: 0 28px 80px rgba(0, 0, 0, 0.48), 0 1px 0 rgba(235, 248, 239, 0.06) inset;
+}
+
+body[data-theme="dark"] .app-shell .floating-call-search-titlebar {
+  background: linear-gradient(120deg, rgba(37, 68, 49, 0.94), rgba(52, 86, 62, 0.84));
+}
+
+body[data-theme="dark"] .app-shell .floating-call-search-result {
+  border-color: rgba(190, 221, 198, 0.16);
+  background: rgba(39, 54, 44, 0.68);
+}
+
+/* Preserve the shared glass surfaces when a route's stylesheet loads lazily. */
+#root .app-shell .awfar-kanban-page :is(.awfar-kanban-heading, .awfar-kanban-stats, .awfar-kanban-totals, .awfar-kanban-campaigns-grid, .awfar-kanban-filters, .awfar-kanban-table-wrap),
+#root .app-shell .coaching-page :is(.coaching-overview, .coaching-directory),
+#root .app-shell .training-page :is(.page-header, .stat-card, .content-section, .trainee-card),
+#root .app-shell .evaluation-page-wrapper :is(.page-header, .evaluation-card),
+#root .app-shell .training-review-page :is(.page-header, .content-section),
+#root .app-shell .performance-page :is(.perf-header, .perf-section, .perf-table-container, .perf-history-config, .perf-history-results, .perf-team-card, .perf-employee-card),
+#root .app-shell .reports-page :is(.reports-header, .reports-metric-tabs, .reports-summary article, .reports-team-card, .reports-chart-card),
+#root .app-shell .monitoring-page :is(.monitoring-accounts-panel, .monitoring-events-panel, .monitoring-device-access-card, .monitor-metric-card),
+#root .app-shell .database-browser-page :is(.database-browser-toolbar, .database-browser-list, .database-browser-safety-note, .database-browser-empty),
+#root .app-shell .support-page :is(.support-hero, .support-stat-card, .support-panel),
+#root .app-shell .ai-support-page :is(.ai-support-shell, .ai-support-local, .ai-support-composer-shell, .ai-support-report, .ai-support-chart-card),
+#root .app-shell .custom-kpi-page :is(.custom-kpi-header, .custom-kpi-selector, .custom-kpi-content, .kpi-details, .kpi-tab),
+#root .app-shell .settings-page :is(.settings-page-heading, .settings-tabs, .settings-panel, .settings-account-card, .settings-request-row),
+#root .app-shell .call-selection-page :is(.page-header, .system-selection, .date-filters, .calls-list, .call-card, .call-preview, .pagination-bar, .empty-state, .loading-state, .empty-calls) {
+  border-color: var(--liquid-glass-light-border);
+  background-color: var(--liquid-glass-light);
+  -webkit-backdrop-filter: var(--liquid-glass-blur);
+  backdrop-filter: var(--liquid-glass-blur);
+  box-shadow: 0 14px 36px rgba(34, 54, 43, 0.075), 0 1px 0 rgba(255, 255, 255, 0.72) inset;
+}
+
+#root .app-shell .awfar-kanban-page :is(.awfar-kanban-total-card, .awfar-kanban-campaign-card),
+#root .app-shell .coaching-page :is(.coaching-team, .coaching-person-card, .coaching-session-card),
+#root .app-shell .training-page :is(.training-notice, .training-stats .stat-card),
+#root .app-shell .evaluation-page-wrapper :is(.evaluation-card, .call-card),
+#root .app-shell .training-review-page :is(.review-item, .review-summary),
+#root .app-shell .performance-page :is(.perf-team-card, .perf-employee-card),
+#root .app-shell .monitoring-page :is(.monitoring-health-banner, .monitoring-event),
+#root .app-shell .database-browser-page .database-browser-record,
+#root .app-shell .support-page .support-ticket,
+#root .app-shell .ai-support-page :is(.ai-support-capability, .ai-support-starters button, .ai-support-prompt),
+#root .app-shell .custom-kpi-page :is(.kpi-tab, .kpi-detail-item),
+#root .app-shell .settings-page :is(.settings-status-summary article, .settings-accounts-toolbar),
+#root .app-shell .call-selection-page :is(.system-button, .search-bar, .answer-filter, .call-info) {
+  border-color: rgba(103, 137, 115, 0.16);
+  background-color: rgba(255, 255, 255, 0.48);
+  -webkit-backdrop-filter: saturate(145%) blur(12px);
+  backdrop-filter: saturate(145%) blur(12px);
+}
+
+#root .app-shell .awfar-kanban-page :is(.awfar-kanban-search, .awfar-kanban-filters select, .awfar-kanban-campaigns-filters select),
+#root .app-shell .coaching-page .coaching-search,
+#root .app-shell .training-page :is(.search-wrapper, .filter-group select),
+#root .app-shell .performance-page :is(input, select),
+#root .app-shell .reports-page :is(.reports-filters input, .reports-filters select, .reports-kpi-select select),
+#root .app-shell .monitoring-page :is(.monitoring-account-search, .monitoring-filter select),
+#root .app-shell .database-browser-page :is(.database-browser-collection select, .database-browser-search),
+#root .app-shell .support-page :is(.support-field, .support-search),
+#root .app-shell .ai-support-page :is(.ai-support-composer-shell, .ai-support-mode),
+#root .app-shell .custom-kpi-page :is(.table-search, .custom-kpi-filters select, .custom-kpi-filters input, .actual-edit input),
+#root .app-shell .settings-page :is(input:not([type="checkbox"]):not([type="radio"]):not([type="file"]), select, textarea),
+#root .app-shell .call-selection-page :is(.filter-group input, .search-bar, .answer-filter select) {
+  border-color: rgba(89, 125, 101, 0.24);
+  background-color: rgba(255, 255, 255, 0.58);
+  -webkit-backdrop-filter: saturate(140%) blur(10px);
+  backdrop-filter: saturate(140%) blur(10px);
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.78) inset;
+}
+
+body[data-theme="dark"] #root .app-shell .awfar-kanban-page :is(.awfar-kanban-heading, .awfar-kanban-stats, .awfar-kanban-totals, .awfar-kanban-campaigns-grid, .awfar-kanban-filters, .awfar-kanban-table-wrap),
+body[data-theme="dark"] #root .app-shell .coaching-page :is(.coaching-overview, .coaching-directory),
+body[data-theme="dark"] #root .app-shell .training-page :is(.page-header, .stat-card, .content-section, .trainee-card),
+body[data-theme="dark"] #root .app-shell .evaluation-page-wrapper :is(.page-header, .evaluation-card),
+body[data-theme="dark"] #root .app-shell .training-review-page :is(.page-header, .content-section),
+body[data-theme="dark"] #root .app-shell .performance-page :is(.perf-header, .perf-section, .perf-table-container, .perf-history-config, .perf-history-results, .perf-team-card, .perf-employee-card),
+body[data-theme="dark"] #root .app-shell .reports-page :is(.reports-header, .reports-metric-tabs, .reports-summary article, .reports-team-card, .reports-chart-card),
+body[data-theme="dark"] #root .app-shell .monitoring-page :is(.monitoring-accounts-panel, .monitoring-events-panel, .monitoring-device-access-card, .monitor-metric-card),
+body[data-theme="dark"] #root .app-shell .database-browser-page :is(.database-browser-toolbar, .database-browser-list, .database-browser-empty),
+body[data-theme="dark"] #root .app-shell .support-page :is(.support-hero, .support-stat-card, .support-panel),
+body[data-theme="dark"] #root .app-shell .ai-support-page :is(.ai-support-shell, .ai-support-local, .ai-support-composer-shell, .ai-support-report, .ai-support-chart-card),
+body[data-theme="dark"] #root .app-shell .custom-kpi-page :is(.custom-kpi-header, .custom-kpi-selector, .custom-kpi-content, .kpi-details, .kpi-tab),
+body[data-theme="dark"] #root .app-shell .settings-page :is(.settings-page-heading, .settings-tabs, .settings-panel, .settings-account-card, .settings-request-row),
+body[data-theme="dark"] #root .app-shell .call-selection-page :is(.page-header, .system-selection, .date-filters, .calls-list, .call-card, .call-preview, .pagination-bar, .empty-state, .loading-state, .empty-calls) {
+  border-color: var(--liquid-glass-dark-border);
+  background-color: var(--liquid-glass-dark);
+  -webkit-backdrop-filter: var(--liquid-glass-blur);
+  backdrop-filter: var(--liquid-glass-blur);
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.22), 0 1px 0 rgba(235, 248, 239, 0.055) inset;
+}
+
+body[data-theme="dark"] #root .app-shell .awfar-kanban-page :is(.awfar-kanban-total-card, .awfar-kanban-campaign-card),
+body[data-theme="dark"] #root .app-shell .coaching-page :is(.coaching-team, .coaching-person-card, .coaching-session-card),
+body[data-theme="dark"] #root .app-shell .training-page :is(.training-notice, .training-stats .stat-card),
+body[data-theme="dark"] #root .app-shell .evaluation-page-wrapper :is(.evaluation-card, .call-card),
+body[data-theme="dark"] #root .app-shell .training-review-page :is(.review-item, .review-summary),
+body[data-theme="dark"] #root .app-shell .performance-page :is(.perf-team-card, .perf-employee-card),
+body[data-theme="dark"] #root .app-shell .monitoring-page :is(.monitoring-health-banner, .monitoring-event),
+body[data-theme="dark"] #root .app-shell .database-browser-page .database-browser-record,
+body[data-theme="dark"] #root .app-shell .support-page .support-ticket,
+body[data-theme="dark"] #root .app-shell .ai-support-page :is(.ai-support-capability, .ai-support-starters button, .ai-support-prompt),
+body[data-theme="dark"] #root .app-shell .custom-kpi-page :is(.kpi-tab, .kpi-detail-item),
+body[data-theme="dark"] #root .app-shell .settings-page :is(.settings-status-summary article, .settings-accounts-toolbar),
+body[data-theme="dark"] #root .app-shell .call-selection-page :is(.system-button, .search-bar, .answer-filter, .call-info) {
+  border-color: rgba(190, 221, 198, 0.15);
+  background-color: rgba(34, 48, 39, 0.72);
+}
+
+body[data-theme="dark"] #root .app-shell .awfar-kanban-page :is(.awfar-kanban-search, .awfar-kanban-filters select, .awfar-kanban-campaigns-filters select),
+body[data-theme="dark"] #root .app-shell .coaching-page .coaching-search,
+body[data-theme="dark"] #root .app-shell .training-page :is(.search-wrapper, .filter-group select),
+body[data-theme="dark"] #root .app-shell .performance-page :is(input, select),
+body[data-theme="dark"] #root .app-shell .reports-page :is(.reports-filters input, .reports-filters select, .reports-kpi-select select),
+body[data-theme="dark"] #root .app-shell .monitoring-page :is(.monitoring-account-search, .monitoring-filter select),
+body[data-theme="dark"] #root .app-shell .database-browser-page :is(.database-browser-collection select, .database-browser-search),
+body[data-theme="dark"] #root .app-shell .support-page :is(.support-field, .support-search),
+body[data-theme="dark"] #root .app-shell .ai-support-page :is(.ai-support-composer-shell, .ai-support-mode),
+body[data-theme="dark"] #root .app-shell .custom-kpi-page :is(.table-search, .custom-kpi-filters select, .custom-kpi-filters input, .actual-edit input),
+body[data-theme="dark"] #root .app-shell .settings-page :is(input:not([type="checkbox"]):not([type="radio"]):not([type="file"]), select, textarea),
+body[data-theme="dark"] #root .app-shell .call-selection-page :is(.filter-group input, .search-bar, .answer-filter select) {
+  border-color: rgba(188, 219, 196, 0.2);
+  background-color: rgba(20, 30, 24, 0.72);
+  color: #f0f6f1;
+  box-shadow: 0 1px 0 rgba(235, 248, 239, 0.055) inset;
+}
+
+#root .app-shell select {
+  display: inline-flex;
+  align-items: center;
+  box-sizing: border-box;
+  min-height: 40px;
+  padding: 0 40px 0 13px;
+  appearance: none;
+  border: 1px solid rgba(89, 125, 101, 0.24);
+  border-radius: 12px;
+  background-color: rgba(248, 252, 249, 0.62);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 16 16' fill='none'%3E%3Cpath d='m4 6 4 4 4-4' stroke='%235A7264' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  background-position: right 13px center;
+  background-repeat: no-repeat;
+  background-size: 15px;
+  color: #26352e;
+  line-height: 1.2;
+  text-align: left;
+  vertical-align: middle;
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.78) inset, 0 5px 16px rgba(34, 54, 43, 0.045);
+  transition: background-color 160ms ease, border-color 160ms ease, box-shadow 160ms ease;
+}
+
+#root .app-shell select:hover:not(:disabled) {
+  border-color: rgba(89, 125, 101, 0.42);
+  background-color: rgba(255, 255, 255, 0.76);
+}
+
+#root .app-shell select:focus-visible {
+  border-color: rgba(69, 117, 84, 0.62);
+  outline: 3px solid rgba(92, 139, 105, 0.15);
+  outline-offset: 1px;
+  box-shadow: 0 0 0 1px rgba(69, 117, 84, 0.15), 0 8px 20px rgba(34, 54, 43, 0.08);
+}
+
+#root .app-shell select:disabled {
+  cursor: not-allowed;
+  opacity: 0.58;
+}
+
+#root .app-shell select option,
+#root .app-shell select optgroup {
+  background: #f1f7f3;
+  color: #26352e;
+}
+
+#root .app-shell select option:checked {
+  background: #dcece1;
+  color: #244232;
+}
+
+#root .app-shell select[multiple] {
+  min-height: 84px;
+  padding: 8px 12px;
+  background-image: none;
+}
+
+#root .app-shell :is(.awfar-campaign-multiselect-options, .dropdown-menu, .global-search-results, [role="menu"], [role="listbox"]) {
+  border: 1px solid rgba(211, 231, 217, 0.78);
+  border-radius: 15px;
+  background: rgba(247, 252, 248, 0.86);
+  -webkit-backdrop-filter: saturate(170%) blur(22px);
+  backdrop-filter: saturate(170%) blur(22px);
+  box-shadow: 0 18px 48px rgba(24, 45, 31, 0.2), 0 1px 0 rgba(255, 255, 255, 0.88) inset;
+}
+
+#root .app-shell :is(.dropdown-item, .global-search-result, .awfar-campaign-multiselect-option, [role="option"], [role="menuitem"]) {
+  border-radius: 9px;
+  background-color: transparent;
+  transition: background-color 140ms ease, color 140ms ease;
+}
+
+#root .app-shell :is(.dropdown-item, .global-search-result, .awfar-campaign-multiselect-option, [role="option"], [role="menuitem"]):is(:hover, :focus-visible) {
+  background-color: rgba(84, 132, 98, 0.12);
+}
+
+.awfar-kanban-page .awfar-kanban-campaigns-filters {
+  position: relative;
+  z-index: 20;
+  border: 0;
+  border-bottom: 1px solid var(--awfar-line);
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
+.awfar-kanban-page .awfar-kanban-campaigns-list {
+  position: relative;
+  z-index: 1;
+}
+
+body[data-theme="dark"] #root .app-shell select {
+  border-color: rgba(188, 219, 196, 0.2);
+  background-color: rgba(20, 30, 24, 0.72);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 16 16' fill='none'%3E%3Cpath d='m4 6 4 4 4-4' stroke='%23BDD3C3' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  color: #f0f6f1;
+  box-shadow: 0 1px 0 rgba(235, 248, 239, 0.055) inset, 0 6px 18px rgba(0, 0, 0, 0.14);
+}
+
+body[data-theme="dark"] #root .app-shell select:hover:not(:disabled) {
+  border-color: rgba(188, 219, 196, 0.38);
+  background-color: rgba(33, 48, 38, 0.88);
+}
+
+body[data-theme="dark"] #root .app-shell select option,
+body[data-theme="dark"] #root .app-shell select optgroup {
+  background: #1b2a20;
+  color: #edf5ef;
+}
+
+body[data-theme="dark"] #root .app-shell select option:checked {
+  background: #304b38;
+  color: #f2faf4;
+}
+
+body[data-theme="dark"] #root .app-shell :is(.awfar-campaign-multiselect-options, .dropdown-menu, .global-search-results, [role="menu"], [role="listbox"]) {
+  border-color: rgba(195, 223, 201, 0.2);
+  background: rgba(25, 38, 29, 0.9);
+  box-shadow: 0 20px 52px rgba(0, 0, 0, 0.46), 0 1px 0 rgba(230, 245, 234, 0.07) inset;
+}
+
+body[data-theme="dark"] #root .app-shell :is(.dropdown-item, .global-search-result, .awfar-campaign-multiselect-option, [role="option"], [role="menuitem"]):is(:hover, :focus-visible) {
+  background-color: rgba(137, 184, 146, 0.16);
+}
+
+body[data-theme="dark"] .awfar-kanban-page .awfar-kanban-campaigns-filters {
+  border-bottom-color: var(--awfar-line);
+  background: transparent;
+}
+
+@supports (appearance: base-select) {
+  #root .app-shell select,
+  #root .app-shell select::picker(select) {
+    appearance: base-select;
+  }
+
+  #root .app-shell select::picker(select) {
+    max-height: min(360px, 65vh);
+    overflow: auto;
+    margin-block: 6px;
+    padding: 6px;
+    border: 1px solid rgba(211, 231, 217, 0.78);
+    border-radius: 15px;
+    background: rgba(247, 252, 248, 0.86);
+    color: #26352e;
+    -webkit-backdrop-filter: saturate(170%) blur(22px);
+    backdrop-filter: saturate(170%) blur(22px);
+    box-shadow: 0 18px 48px rgba(24, 45, 31, 0.2), 0 1px 0 rgba(255, 255, 255, 0.88) inset;
+  }
+
+  #root .app-shell select::picker-icon {
+    display: none;
+  }
+
+  #root .app-shell select option {
+    padding: 9px 11px;
+    border-radius: 9px;
+    background: transparent;
+  }
+
+  #root .app-shell select option:hover,
+  #root .app-shell select option:checked {
+    background: rgba(84, 132, 98, 0.14);
+  }
+
+  body[data-theme="dark"] #root .app-shell select::picker(select) {
+    border-color: rgba(195, 223, 201, 0.2);
+    background: rgba(25, 38, 29, 0.9);
+    color: #edf5ef;
+    box-shadow: 0 20px 52px rgba(0, 0, 0, 0.46), 0 1px 0 rgba(230, 245, 234, 0.07) inset;
+  }
+
+  body[data-theme="dark"] #root .app-shell select option:hover,
+  body[data-theme="dark"] #root .app-shell select option:checked {
+    background: rgba(137, 184, 146, 0.18);
+  }
+}

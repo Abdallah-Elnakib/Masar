@@ -62,10 +62,14 @@ function monthlyCustomKpiTarget(employee, kpiName, month) {
   return Number(monthValues[storageKey] ?? 0);
 }
 
-function employeeSalesSettings(employee, team) {
+function employeeTargetsForMonth(employee, month) {
+  return employee.performanceTargetsByMonth?.[month] || employee.performanceTargets || {};
+}
+
+function employeeSalesSettings(employee, team, month) {
   const level = String(employee.employeeType || "Agent").toLowerCase() === "senior" ? "senior" : "agent";
   const teamSales = team?.performance?.[level] || {};
-  const employeeTargets = employee.performanceTargets || {};
+  const employeeTargets = employeeTargetsForMonth(employee, month);
   const custom = employeeTargets.salesMode === "custom";
   return {
     enabled: custom || Boolean(team?.performance?.enabled),
@@ -73,8 +77,8 @@ function employeeSalesSettings(employee, team) {
   };
 }
 
-function employeeTalkingTimeTarget(employee, teamKpis) {
-  const employeeTargets = employee.performanceTargets || {};
+function employeeTalkingTimeTarget(employee, teamKpis, month) {
+  const employeeTargets = employeeTargetsForMonth(employee, month);
   if (employeeTargets.talkingTimeMode === "custom") return Number(employeeTargets.talkingTimeHours) || 0;
   const metric = teamKpis.talkingTimeHours;
   return metric?.enabled ? Number(metric.target || 0) : 0;
@@ -103,17 +107,44 @@ function monthlyManualKpi(employee, month) {
     { $lookup: { from: "teams", localField: "teamId", foreignField: "_id", as: "team" } },
     { $unwind: "$team" },
     { $sort: { "team.teamName": 1, fullNameLower: 1 } },
+    { $project: {
+      _id: 1,
+      fullName: 1,
+      fullNameLower: 1,
+      code3cx: 1,
+      awfarCode: 1,
+      email: 1,
+      employeeType: 1,
+      performanceTargets: 1,
+      performanceTargetsByMonth: 1,
+      hireDate: 1,
+      resignDate: 1,
+      employmentStatus: 1,
+      teamId: 1,
+      customKpiAchievements: 1,
+      customKpiAchievementsByMonth: 1,
+      customKpiTargetsByMonth: 1,
+      manualKpi: 1,
+      manualKpiByMonth: 1,
+      "team._id": 1,
+      "team.teamName": 1,
+      "team.teamLeader": 1,
+      "team.kpis": 1,
+      "team.performance": 1,
+    } },
   ]).toArray();
 
   const monthStart = `${month}-01`;
   const [callsEntries, talkingTimeEntries, qualityEvaluations] = await Promise.all([
     database.collection("callsTrackingEntries").find({
       $or: [{ month }, { date: { $gte: monthStart, $lte: lastDay } }],
-    }).toArray(),
+    }, { projection: { _id: 0, employeeId: 1, date: 1, calls: 1, missedCalls: 1, status: 1 } }).toArray(),
     database.collection("talkingTimeEntries").find({
       $or: [{ month }, { date: { $gte: monthStart, $lte: lastDay } }],
+    }, { projection: { _id: 0, employeeId: 1, date: 1, seconds: 1, hours: 1 } }).toArray(),
+    database.collection("qualityEvaluations").find({ month }, {
+      projection: { _id: 0, employeeId: 1, qualityScore: 1, evaluatedCalls: 1, sales: 1 },
     }).toArray(),
-    database.collection("qualityEvaluations").find({ month }).toArray(),
   ]);
 
   const callsByEmployee = new Map();
@@ -145,7 +176,7 @@ function monthlyManualKpi(employee, month) {
     const employeeId = employee._id.toString();
     const employeeType = String(employee.employeeType || "Agent").toLowerCase() === "senior" ? "senior" : "agent";
     const teamKpis = employee.team.kpis?.[employeeType] || {};
-    const salesSettings = employeeSalesSettings(employee, employee.team);
+    const salesSettings = employeeSalesSettings(employee, employee.team, month);
     const teamPerformance = salesSettings.zones;
     const salesEnabled = salesSettings.enabled;
 
@@ -162,7 +193,7 @@ function monthlyManualKpi(employee, month) {
     const evaluatedCalls = quality.evaluatedCalls || 0;
     const sales = quality.sales || 0;
 
-    const talkingTimeTargetHours = employeeTalkingTimeTarget(employee, teamKpis);
+    const talkingTimeTargetHours = employeeTalkingTimeTarget(employee, teamKpis, month);
     const talkingTimeWeight = teamKpis.talkingTimeHours?.enabled ? Number(teamKpis.talkingTimeHours.weight || 0) : 0;
     const talkingTimeTargetSeconds = talkingTimeTargetHours * 3600;
     const talkingTimeAchievement = talkingTimeTargetSeconds > 0
@@ -252,7 +283,10 @@ function monthlyManualKpi(employee, month) {
       teamLeaderEmail: employee.team.teamLeader?.email || "",
       teamLeaderName: employee.team.teamLeader?.name || "",
       hireDate: employee.hireDate,
+      resignDate: employee.resignDate || null,
+      employmentStatus: employee.employmentStatus || "Active",
       sales,
+      salesEnabled,
       salesZone,
       salesZones: teamPerformance,
       dailyCalls,
@@ -261,6 +295,17 @@ function monthlyManualKpi(employee, month) {
       monthlyTalkingTime,
       monthlyCalls,
       monthlyMissedCalls,
+      ...(input.includeDailyMetrics === true ? {
+        dailyMetrics: Array.from({ length: Number(lastDay.slice(-2)) }, (_, index) => {
+          const day = `${month}-${String(index + 1).padStart(2, "0")}`;
+          return {
+            date: day,
+            talkingTime: employeeTalkingTime[day]?.seconds || 0,
+            calls: employeeCalls[day]?.calls || 0,
+            unanswered: employeeCalls[day]?.missedCalls || 0,
+          };
+        }),
+      } : {}),
       talkingTimePercent,
       talkingTimeWeight,
       talkingTimeAchievement,
@@ -314,8 +359,30 @@ async function fetchDashboardSummary({
     throw new Error("Set MONGODB_URI or pass a MongoDB connection URI.");
   }
 
-  const client = new MongoClient(uri, { serverSelectionTimeoutMS: 8000 });
-  await client.connect();
+  let client;
+  let lastError;
+  for (let attempt = 1; attempt <= 3; attempt += 1) {
+    client = new MongoClient(uri, {
+      serverSelectionTimeoutMS: 15000,
+      connectTimeoutMS: 10000,
+      heartbeatFrequencyMS: 10000,
+    });
+    try {
+      await client.connect();
+      await client.db(dbName).admin().ping();
+      lastError = null;
+      break;
+    } catch (error) {
+      lastError = error;
+      await client.close().catch(() => {});
+      if (attempt < 3) {
+        await new Promise((resolve) => setTimeout(resolve, 750 * attempt));
+      }
+    }
+  }
+  if (!client || lastError) {
+    throw lastError || new Error("Could not connect to MongoDB.");
+  }
 
   try {
     const database = client.db(dbName);
