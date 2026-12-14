@@ -1,3 +1,3 @@
-# Release v6.3.5
+# Release v6.3.6
 
-Handel Mail
+Fixed settlement archive downloads for Quality accounts.
