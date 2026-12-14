@@ -44,6 +44,20 @@ function hasHesmPermission(user) {
   return true;
 }
 
+async function qualityCanAccessSettlementArchive(database, userId, employeeId) {
+  const teams = await database.collection("teams").find(
+    { qualityOwnerId: String(userId) },
+    { projection: { _id: 1 } },
+  ).toArray();
+  const teamIds = teams.map((team) => String(team._id));
+  if (!teamIds.length) return false;
+  const sharedSettlement = await database.collection("hesmSettlements").findOne({
+    teamIds: { $in: teamIds },
+    "participants.id": String(employeeId),
+  }, { projection: { _id: 1 } });
+  return Boolean(sharedSettlement);
+}
+
 async function getAuthorizedRequest(request, database) {
   const userId = String(request.body?.userId || "").trim();
   const sessionId = String(request.body?.sessionId || "").trim();
@@ -91,12 +105,14 @@ async function getAuthorizedRequest(request, database) {
     { _id: new ObjectId(teamId) },
     { projection: { qualityOwnerId: 1 } },
   );
-  const teamIsInScope = user.role === "Admin"
+  let teamIsInScope = user.role === "Admin"
     || user.role === "Manager"
     || user.role === "Back Office"
     || user.role === "Back Office Manager"
-    || user.role === "Quality"
     || (user.role === "Team Leader" && (user.teamIds || []).some((id) => String(id) === teamId));
+  if (user.role === "Quality") {
+    teamIsInScope = await qualityCanAccessSettlementArchive(database, userId, employeeId);
+  }
   if (!team || !teamIsInScope) {
     return { status: 403, message: "Your account cannot access files for this employee." };
   }
@@ -314,3 +330,5 @@ module.exports = async function settlementFiles(request, response) {
     return response.status(503).json({ ok: false, message: "The settlement file service is temporarily unavailable." });
   }
 };
+
+module.exports.helpers = { qualityCanAccessSettlementArchive };

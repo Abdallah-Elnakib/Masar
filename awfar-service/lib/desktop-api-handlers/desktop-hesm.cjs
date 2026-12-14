@@ -491,8 +491,12 @@ async function handleAction(database, access, action, input = {}) {
       { projection: { teamId: 1, hesmArchive: 1 } },
     );
     if (!employee) return { ok: false, message: "This employee is outside your settlement access." };
-    if (access.actor.role === "Quality" && !access.teamIds.includes(String(employee.teamId || ""))) {
-      return { ok: false, message: "This employee is outside your settlement access." };
+    if (access.actor.role === "Quality") {
+      const sharedSettlement = await database.collection("hesmSettlements").findOne({
+        teamIds: { $in: access.teamIds },
+        "participants.id": String(employee._id),
+      }, { projection: { _id: 1 } });
+      if (!sharedSettlement) return { ok: false, message: "This employee is outside your settlement access." };
     }
     if (!employee.hesmArchive?.fileId) return { ok: false, message: "This employee does not have an archive." };
     return { ok: true, archive: employee.hesmArchive };
